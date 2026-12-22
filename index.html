@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NRN &mdash; Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+/* Token disalin PERSIS dari nrn-dashboard supaya dua halaman ini tidak
+   terlihat seperti dua produk berbeda. Jangan bikin palet sendiri di sini. */
+:root{
+ --green:#0d3a3d;--green2:#124c50;--green3:#1d6b6f;--green4:#2f6b45;--green-bg:#dff0e4;
+ --gold:#0f5f63;--gold2:#7fd3d7;--gold-bg:#dcedec;
+ --cream:#f1f1ee;--cream2:#e3e3dd;--cream3:#d8d8d1;--white:#fff;
+ --red:#b23b2e;--red-bg:#fbe7e3;--amber:#8a6410;--amber-bg:#fbf1da;
+ --text:#15171a;--text2:#585d63;--text3:#8c9199;
+ --radius:8px;--shadow:0 1px 2px rgba(16,20,24,.05),0 6px 20px rgba(16,20,24,.06);
+}
+body{font-family:'Schibsted Grotesk',sans-serif;background:var(--cream);color:var(--text);-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.5}
+body.memuat #app,body.memuat .header{display:none}
+body:not(.memuat) #gate{display:none}
+#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;background:var(--green)}
+.gcard{background:var(--white);border-radius:14px;padding:28px 26px;max-width:420px;width:100%;box-shadow:var(--shadow)}
+.gcard .eb{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.2em;color:var(--text3);text-transform:uppercase;margin-bottom:6px}
+.gcard h2{font-family:'Bricolage Grotesque',sans-serif;font-size:21px;margin-bottom:8px}
+.gcard p{font-size:13px;color:var(--text2);margin-bottom:18px}
+.gcard a.gbtn{display:block;text-align:center;text-decoration:none;background:var(--gold);color:#fff;font-weight:700;padding:12px 16px;border-radius:10px}
+.header{background:var(--green);padding:18px 30px 0;position:relative;overflow:hidden}
+.header::before{content:'';position:absolute;top:-70px;right:-30px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(200,169,110,.18),transparent 70%)}
+.header-in{max-width:1240px;margin:0 auto;position:relative;padding-bottom:16px}
+.htop{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.eyebrow{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:10px;letter-spacing:.2em;color:var(--gold2);text-transform:uppercase;margin-bottom:4px}
+.header h1{font-family:'Bricolage Grotesque',sans-serif;font-size:23px;color:#fff;line-height:1.1}
+.header h1 em{color:var(--gold2);font-style:normal}
+.hkanan{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.who{color:#cfe3e2;font-size:11.5px;text-align:right;line-height:1.35}
+.who b{display:block;color:#fff;font-size:12.5px}
+.hbtn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;font:inherit;font-size:12px;font-weight:600;padding:8px 12px;border-radius:8px;cursor:pointer}
+.hbtn:hover{background:rgba(255,255,255,.2)}
+.hbtn:disabled{opacity:.55;cursor:default}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 20px 70px}
+section{margin-bottom:26px}
+.stitle{display:flex;align-items:baseline;gap:9px;margin-bottom:10px;flex-wrap:wrap}
+.stitle h2{font-family:'Bricolage Grotesque',sans-serif;font-size:16px}
+.stitle .ket{font-size:11.5px;color:var(--text3)}
+.ubinkisi{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.ubin{background:var(--white);border:1px solid var(--cream2);border-radius:12px;padding:13px 14px;text-align:left;font:inherit;color:inherit;cursor:pointer;box-shadow:var(--shadow);border-left:3px solid var(--cream3)}
+.ubin:hover{border-color:var(--gold)}
+.ubin.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-bg),var(--shadow)}
+.ubin .n{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;line-height:1;display:block}
+.ubin .l{display:block;font-size:11px;color:var(--text2);margin-top:5px;line-height:1.3}
+.ubin.bahaya{border-left-color:var(--red)}.ubin.bahaya .n{color:var(--red)}
+.ubin.ingat{border-left-color:var(--amber)}.ubin.ingat .n{color:var(--amber)}
+.ubin.netral{border-left-color:var(--gold)}.ubin.netral .n{color:var(--gold)}
+.kotak{background:var(--white);border:1px solid var(--cream2);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+thead th{text-align:left;color:var(--text3);font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.05em;font-family:'IBM Plex Mono',ui-monospace,monospace;padding:11px 12px;border-bottom:1px solid var(--cream2);background:var(--cream);cursor:pointer;user-select:none;white-space:nowrap}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--cream2);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#fafaf8}
+.sort-ind{color:var(--gold);margin-left:4px}
+.kosong{padding:26px 14px;text-align:center;color:var(--text3);font-size:12.5px;font-style:italic;white-space:normal}
+/* Nama brand: garis 3px warna merek. Warna merek TIDAK pernah dipakai sebagai
+   warna data - empat warna itu gagal uji buta warna. Di sini namanya sudah
+   tertulis di sebelahnya, jadi garisnya tidak memikul beban apa pun. */
+.br{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.br::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--text3);flex:0 0 3px}
+.br[data-b="Revolt Industry"]::before{background:#b23b2e}
+.br[data-b="Radja Leather"]::before{background:#8a6410}
+.br[data-b="Rove Gifts"]::before{background:#2f6b45}
+.br[data-b="Winddam ID"]::before{background:#2f4a7a}
+.pil{font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--cream);color:var(--text2);white-space:nowrap}
+.pil.m{background:var(--red-bg);color:var(--red)}
+.pil.k{background:var(--amber-bg);color:var(--amber)}
+.pil.h{background:var(--green-bg);color:var(--green4)}
+.lemah{color:var(--text3)}
+/* Batang persen: SATU warna, panjangnya yang membedakan. */
+.bar{display:inline-block;vertical-align:middle;width:84px;height:7px;border-radius:4px;background:var(--cream2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:4px}
+.barnum{font-size:11.5px;color:var(--text2);margin-left:7px;font-variant-numeric:tabular-nums}
+.sehatkisi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sehatkotak{background:var(--white);border:1px solid var(--cream2);border-radius:12px;padding:13px 15px;box-shadow:var(--shadow)}
+.sehatkotak h3{font-size:12.5px;margin-bottom:3px}
+.sehatkotak .ket{font-size:11px;color:var(--text3);margin-bottom:9px;line-height:1.4}
+.sehatlist{display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto}
+.sehatrow{display:flex;gap:8px;align-items:center;font-size:12px;padding:5px 0;border-top:1px solid var(--cream2)}
+.sehatrow:first-child{border-top:0}
+.sehatrow .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sehatbersih{font-size:12px;color:var(--green4);font-style:italic;padding:6px 0}
+.kaki{font-size:11px;color:var(--text3);text-align:center;margin-top:30px;line-height:1.6}
+/* Tanda geser mendatar: empat lapisan - dua penutup (--tepi, WAJIB sama
+   dengan latar elemennya) + dua bayangan (--tepi2). Muncul sendiri selama
+   masih ada isi tersembunyi, hilang saat digeser mentok. Tanpa JavaScript.
+   Tiap elemen yang ikut aturan ini wajib punya --tepi sendiri di SEMUA lebar;
+   kalau cuma disetel di media query, di layar lain lapisannya tetap digambar
+   dengan warna warisan dan meninggalkan garis salah warna. */
+.tablewrap,.ubinkisi{
+  --tepi:var(--white);
+  --tepi2:rgba(16,20,24,.20);
+  background-image:linear-gradient(to right,var(--tepi),transparent 16px),
+    linear-gradient(to left,var(--tepi),transparent 16px),
+    linear-gradient(to right,var(--tepi2),transparent 13px),
+    linear-gradient(to left,var(--tepi2),transparent 13px);
+  background-position:0 0,100% 0,0 0,100% 0;
+  background-repeat:no-repeat;
+  background-size:24px 100%,24px 100%,15px 100%,15px 100%;
+  background-attachment:local,local,scroll,scroll;
+  background-clip:padding-box}
+.ubinkisi{--tepi:var(--cream)}   /* kisi ubin duduk di atas --cream, bukan putih */
+@media(max-width:1100px){.ubinkisi{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:700px){.sehatkisi{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.ubinkisi{grid-template-columns:repeat(2,1fr)}.header{padding-left:16px;padding-right:16px}.wrap{padding-left:14px;padding-right:14px}}
+/* Sentuh: blok ini WAJIB paling akhir. Aturan di sini sengaja menimpa yang
+   di atas; blok lain yang ditambahkan sesudahnya membuat timpaan ini kalah. */
+@media (pointer: coarse){
+  input,select,textarea{font-size:16px}   /* 16px mencegah iOS membesarkan halaman */
+  .ubin{padding:15px 14px}
+  .hbtn{min-height:40px}
+  thead th,tbody td{padding-top:13px;padding-bottom:13px}
+}
+</style>
+</head>
+<body class="memuat">
+
+<!-- Gerbang: tidak ada kotak password - server berhenti menerima password
+     mentah 22 Des 2026, jadi satu-satunya jalan masuk adalah halaman login. -->
+<div id="gate">
+  <div class="gcard">
+    <div class="eb">NRN Holding &middot; Admin</div>
+    <h2>NRN Admin</h2>
+    <p id="gpesan">Halaman ini untuk yang mengurus backend. Masuk lewat halaman login NRN.</p>
+    <a class="gbtn" id="gtaut" href="https://nrnholding.github.io/nrn-hub/">Ke halaman login &rarr;</a>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-in">
+    <div class="htop">
+      <div>
+        <div class="eyebrow">NRN Holding &middot; Controlling &amp; Reminder</div>
+        <h1>NRN <em>Admin</em></h1>
+      </div>
+      <div class="hkanan">
+        <div class="who" id="who" hidden><b id="whoNama"></b><span id="whoKet"></span></div>
+        <button class="hbtn" id="btnSegar" type="button" title="Muat ulang data tanpa keluar">&#10227; Segarkan</button>
+        <button class="hbtn" id="btnKeluar" type="button" hidden>Keluar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="app">
+  <section>
+    <div class="stitle"><h2>Butuh perhatian</h2><span class="ket" id="ketWaktu"></span></div>
+    <div class="ubinkisi" id="ubin"></div>
+  </section>
+  <section>
+    <div class="stitle"><h2 id="judulTindakan">Daftar tindakan</h2>
+      <span class="ket">Klik ubin di atas untuk menyaring &middot; klik judul kolom untuk mengurutkan.</span></div>
+    <div class="kotak"><div class="tablewrap"><table id="tblTindakan"></table></div></div>
+  </section>
+  <section>
+    <div class="stitle"><h2>Rekap per brand</h2><span class="ket">Brand mana yang jalan, brand mana yang diam.</span></div>
+    <div class="kotak"><div class="tablewrap"><table id="tblRekap"></table></div></div>
+  </section>
+  <section>
+    <div class="stitle"><h2>Kesehatan data</h2>
+      <span class="ket">Bukan keterlambatan &mdash; ini yang membuat laporannya tidak bisa dipercaya.</span></div>
+    <div class="sehatkisi" id="sehat"></div>
+  </section>
+  <div class="kaki" id="kaki"></div>
+</div>
+
+<script>
+'use strict';
+var AS  = 'https://script.google.com/macros/s/AKfycbyxK1M5xtaXSUO2_J5wbVPsc5QYsEIuIxrFCpFttce-KvSuTV7rkb9NSRxye5cIS2QX/exec';
+var HUB = 'https://nrnholding.github.io/nrn-hub/';
+var JUDUL = 'NRN \u2014 Admin';
+var $ = function(id){ return document.getElementById(id); };
+
+/* Ambang waktu dikumpulkan di satu tempat supaya bisa disetel tanpa menyentuh
+   logika yang tersebar di beberapa fungsi. */
+var AMBANG = { segera:7, macet:14, diam:14 };
+var HARI = 86400000;
+var SELESAI = { 'Selesai':1, 'Batal':1 };   // status yang tidak perlu diingatkan lagi
+
+function sesi(){
+  try{
+    var s = JSON.parse(localStorage.getItem('nrnSesi') || 'null');
+    if(!s || !s.t || !s.x || Number(s.x) < Date.now()) return null;
+    return s;
+  }catch(_){ return null; }
+}
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+}
+function hariIni(){ var d = new Date(); d.setHours(0,0,0,0); return d; }
+
+/* Tenggat subtask selalu "yyyy-mm-dd" (dijamin hubTgl_ di server). Dibangun
+   lewat angka, bukan new Date(teks), supaya tidak digeser zona waktu. */
+function dariISO(t){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(t||'').trim());
+  return m ? new Date(+m[1], +m[2]-1, +m[3]) : null;
+}
+/* diubahAt berbentuk "dd MMM yyyy HH:mm" dari Utilities.formatDate; singkatan
+   bulannya ikut locale script, jadi bisa Inggris ATAU Indonesia. Keduanya
+   diterima supaya halaman ini tidak diam-diam menganggap SEMUA kartu
+   "tidak pernah disentuh" cuma gara-gara locale berubah. */
+var BULAN3 = {jan:0,feb:1,mar:2,apr:3,mei:4,may:4,jun:5,jul:6,agu:7,agt:7,aug:7,
+              sep:8,okt:9,oct:9,nov:10,nop:10,des:11,dec:11};
+function dariWaktu(t){
+  var m = /^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/.exec(String(t||'').trim());
+  if(!m) return null;
+  var b = BULAN3[m[2].toLowerCase()];
+  return b == null ? null : new Date(+m[3], b, +m[1]);
+}
+function selisihHari(a, b){ return Math.round((a - b) / HARI); }
+var B3 = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+function tglTampil(t){
+  var d = dariISO(t);
+  return d ? (d.getDate() + ' ' + B3[d.getMonth()] + ' ' + d.getFullYear()) : '\u2014';
+}
+
+/* ══════════ HITUNG ══════════
+   Semua angka diturunkan di SATU fungsi dari satu muatan getAgendaHub. Tidak
+   ada rute backend baru: kartu sudah membawa subtasknya di k.subs. */
+function hitung(kartu){
+  var h0 = hariIni(), r = {
+    telat:[], segera:[], macet:[], tanpaPic:[], belumRinci:[], brandDiam:[],
+    tanpaTenggat:[], boros:[], perBrand:{}, brandUrut:[]
+  };
+  kartu.forEach(function(k){
+    var subs = k.subs || [], b = r.perBrand[k.brand];
+    if(!b){
+      b = r.perBrand[k.brand] = { brand:k.brand, kartu:0, sub:0, selesai:0, jalan:0, telat:0, sentuh:null };
+      r.brandUrut.push(k.brand);
+    }
+    b.kartu++;
+    var sentuhKartu = dariWaktu(k.diubahAt) || dariWaktu(k.dibuatAt);
+    if(sentuhKartu && (!b.sentuh || sentuhKartu > b.sentuh)) b.sentuh = sentuhKartu;
+
+    if(!String(k.pic||'').trim()) r.tanpaPic.push(k);
+    if(!subs.length) r.belumRinci.push(k);
+
+    var anggaran = Number(k.budget)||0, dipakai = Number(k.aktual)||0;
+    if(anggaran > 0 && dipakai > anggaran) r.boros.push({ k:k, lebih: dipakai - anggaran });
+
+    subs.forEach(function(s){
+      b.sub++;
+      var sentuhSub = dariWaktu(s.diubahAt);
+      if(sentuhSub && (!b.sentuh || sentuhSub > b.sentuh)) b.sentuh = sentuhSub;
+      if(SELESAI[s.status]){ if(s.status === 'Selesai') b.selesai++; return; }
+      b.jalan++;
+      var d = dariISO(s.deadline);
+      if(!d){ r.tanpaTenggat.push({ k:k, s:s }); }
+      else{
+        var sel = selisihHari(d, h0);
+        if(sel < 0){ r.telat.push({ k:k, s:s, sel:sel }); b.telat++; }
+        else if(sel <= AMBANG.segera){ r.segera.push({ k:k, s:s, sel:sel }); }
+      }
+      /* Macet dinilai dari waktu SENTUH, bukan dari tenggat: pekerjaan yang
+         tenggatnya masih jauh tapi sudah sebulan tidak bergerak tetap perlu
+         ditanyakan. Tanpa jejak waktu sama sekali, jangan menuduh macet. */
+      if(s.status === 'Sedang jalan' && sentuhSub && selisihHari(h0, sentuhSub) >= AMBANG.macet){
+        r.macet.push({ k:k, s:s, diam: selisihHari(h0, sentuhSub) });
+      }
+    });
+  });
+  r.brandUrut.forEach(function(nm){
+    var b = r.perBrand[nm];
+    b.persen = b.sub ? Math.round(b.selesai / b.sub * 100) : 0;
+    b.diamHari = b.sentuh ? selisihHari(h0, b.sentuh) : null;
+    if(b.diamHari != null && b.diamHari >= AMBANG.diam) r.brandDiam.push(b);
+  });
+  r.telat.sort(function(a,b){ return a.sel - b.sel; });     // paling telat dulu
+  r.segera.sort(function(a,b){ return a.sel - b.sel; });    // paling dekat dulu
+  r.macet.sort(function(a,b){ return b.diam - a.diam; });   // paling lama diam dulu
+  return r;
+}
+
+/* ══════════ TAMPIL ══════════ */
+var DATA = null, HASIL = null, pilih = 'telat';
+var UBIN = [
+  { id:'telat',      label:'Lewat tenggat',                                nada:'bahaya' },
+  { id:'segera',     label:'Jatuh tempo \u2264' + AMBANG.segera + ' hari', nada:'ingat'  },
+  { id:'macet',      label:'Macet \u2265' + AMBANG.macet + ' hari',        nada:'ingat'  },
+  { id:'tanpaPic',   label:'Kartu tanpa PIC',                              nada:'netral' },
+  { id:'belumRinci', label:'Kartu belum dirinci',                          nada:'netral' },
+  { id:'brandDiam',  label:'Brand diam \u2265' + AMBANG.diam + ' hari',    nada:'netral' }
+];
+function cap(b){ return '<span class="br" data-b="' + esc(b) + '">' + esc(b) + '</span>'; }
+
+function gambarUbin(){
+  $('ubin').innerHTML = UBIN.map(function(u){
+    return '<button class="ubin ' + u.nada + (pilih === u.id ? ' on' : '') +
+      '" data-u="' + u.id + '" type="button"><span class="n">' +
+      (HASIL[u.id] || []).length + '</span><span class="l">' + u.label + '</span></button>';
+  }).join('');
+}
+
+function gambarTindakan(){
+  var u = UBIN.filter(function(x){ return x.id === pilih; })[0], list = HASIL[pilih] || [], kolom, baris;
+  $('judulTindakan').textContent = u ? u.label : 'Daftar tindakan';
+  if(pilih === 'brandDiam'){
+    kolom = ['Brand','Kartu aktif','Subtask berjalan','Terakhir disentuh','Diam'];
+    baris = list.map(function(b){
+      return '<tr><td>' + cap(b.brand) + '</td><td>' + b.kartu + '</td><td>' + b.jalan +
+        '</td><td class="lemah">' + (b.sentuh ? b.sentuh.toLocaleDateString('id-ID') : '\u2014') +
+        '</td><td data-sort="' + b.diamHari + '"><span class="pil k">' + b.diamHari + ' hari</span></td></tr>';
+    });
+  }else if(pilih === 'tanpaPic' || pilih === 'belumRinci'){
+    kolom = ['Brand','Kartu','Kategori','Bulan','Subtask'];
+    baris = list.map(function(k){
+      return '<tr><td>' + cap(k.brand) + '</td><td>' + esc(k.judul) +
+        '</td><td class="lemah">' + esc(k.kategori || '\u2014') +
+        '</td><td class="lemah">' + esc([k.bulan, k.tahun].filter(Boolean).join(' ') || '\u2014') +
+        '</td><td>' + (k.subs || []).length + '</td></tr>';
+    });
+  }else{
+    kolom = ['Brand','Kartu','Pekerjaan','PIC','Tenggat', pilih === 'macet' ? 'Diam' : 'Selisih','Status'];
+    baris = list.map(function(x){
+      var tanda;
+      if(pilih === 'macet')  tanda = '<span class="pil k">' + x.diam + ' hari</span>';
+      else if(x.sel < 0)     tanda = '<span class="pil m">telat ' + Math.abs(x.sel) + ' hari</span>';
+      else                   tanda = '<span class="pil k">' + (x.sel === 0 ? 'hari ini' : x.sel + ' hari lagi') + '</span>';
+      return '<tr><td>' + cap(x.k.brand) + '</td><td>' + esc(x.k.judul) +
+        '</td><td>' + esc(x.s.judul) +
+        '</td><td class="lemah">' + esc(String(x.k.pic||'').trim() || '\u2014') +
+        '</td><td data-sort="' + esc(x.s.deadline || '') + '">' + tglTampil(x.s.deadline) +
+        '</td><td data-sort="' + (pilih === 'macet' ? x.diam : x.sel) + '">' + tanda +
+        '</td><td class="lemah">' + esc(x.s.status) + '</td></tr>';
+    });
+  }
+  $('tblTindakan').innerHTML =
+    '<thead><tr>' + kolom.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    (baris.length ? baris.join('')
+      : '<tr><td class="kosong" colspan="' + kolom.length + '">Tidak ada yang masuk kategori ini. Bagus.</td></tr>') +
+    '</tbody>';
+}
+
+function gambarRekap(){
+  var baris = HASIL.brandUrut.slice().sort().map(function(nm){
+    var b = HASIL.perBrand[nm];
+    return '<tr><td>' + cap(b.brand) + '</td><td>' + b.kartu + '</td><td>' + b.sub +
+      '</td><td>' + b.selesai + '</td><td>' + b.jalan +
+      '</td><td data-sort="' + b.telat + '">' +
+      (b.telat ? '<span class="pil m">' + b.telat + '</span>' : '<span class="lemah">0</span>') +
+      '</td><td data-sort="' + b.persen + '"><span class="bar"><i style="width:' + b.persen +
+      '%"></i></span><span class="barnum">' + b.persen + '%</span></td>' +
+      '<td data-sort="' + (b.diamHari == null ? 9999 : b.diamHari) + '" class="lemah">' +
+      (b.diamHari == null ? '\u2014' : (b.diamHari === 0 ? 'hari ini' : b.diamHari + ' hari lalu')) +
+      '</td></tr>';
+  });
+  $('tblRekap').innerHTML =
+    '<thead><tr><th>Brand</th><th>Kartu aktif</th><th>Subtask</th><th>Selesai</th>' +
+    '<th>Berjalan</th><th>Lewat tenggat</th><th>Progres</th><th>Terakhir disentuh</th></tr></thead><tbody>' +
+    (baris.length ? baris.join('') : '<tr><td class="kosong" colspan="8">Belum ada kartu.</td></tr>') + '</tbody>';
+}
+
+function gambarSehat(){
+  var blok = [
+    { judul:'Kartu tanpa PIC', ket:'Tidak ada yang bisa ditagih kalau pekerjaannya berhenti.',
+      list: HASIL.tanpaPic.map(function(k){ return { b:k.brand, t:k.judul, x:'' }; }) },
+    { judul:'Kartu belum dirinci', ket:'Tanpa subtask, kartu ini tidak punya tenggat dan tidak akan pernah muncul sebagai terlambat.',
+      list: HASIL.belumRinci.map(function(k){ return { b:k.brand, t:k.judul, x:'' }; }) },
+    { judul:'Pekerjaan tanpa tenggat', ket:'Belum selesai, tapi tidak akan mengingatkan siapa pun.',
+      list: HASIL.tanpaTenggat.map(function(o){ return { b:o.k.brand, t:o.k.judul + ' \u2014 ' + o.s.judul, x:'' }; }) },
+    { judul:'Aktual melebihi anggaran', ket:'Realisasi sudah di atas budget kartunya.',
+      list: HASIL.boros.map(function(o){ return { b:o.k.brand, t:o.k.judul, x:'+Rp ' + o.lebih.toLocaleString('id-ID') }; }) }
+  ];
+  $('sehat').innerHTML = blok.map(function(s){
+    var isi = s.list.length
+      ? '<div class="sehatlist">' + s.list.map(function(o){
+          return '<div class="sehatrow"><span class="br" data-b="' + esc(o.b) + '"></span>' +
+            '<span class="t">' + esc(o.t) + '</span>' +
+            (o.x ? '<span class="pil m">' + esc(o.x) + '</span>' : '') + '</div>'; }).join('') + '</div>'
+      : '<div class="sehatbersih">Bersih \u2014 tidak ada.</div>';
+    return '<div class="sehatkotak"><h3>' + s.judul + ' <span class="pil ' +
+      (s.list.length ? 'm' : 'h') + '">' + s.list.length + '</span></h3><div class="ket">' +
+      s.ket + '</div>' + isi + '</div>';
+  }).join('');
+}
+
+/* Angka di judul tab: satu-satunya pengingat yang bekerja saat tabnya di
+   belakang. Yang dihitung cuma yang SUDAH salah (telat + macet), bukan yang
+   baru akan jatuh tempo - kalau tidak, angkanya tidak pernah nol dan berhenti
+   berarti apa-apa. */
+function perluTindakan(){ return HASIL.telat.length + HASIL.macet.length; }
+function pasangJudul(){
+  var n = perluTindakan();
+  document.title = (n ? '(' + n + ') ' : '') + JUDUL;
+  /* Hub membaca angka ini untuk badge di kartu katalognya - semua app NRN satu
+     origin, jadi localStorage dipakai bersama. Disimpan BERSAMA stempel waktu
+     supaya hub bisa bilang "per kapan", bukan menyajikannya seolah baru. */
+  try{ localStorage.setItem('nrnAdminPerlu', JSON.stringify({ n:n, at:Date.now() })); }catch(_){}
+}
+
+function gambarSemua(){
+  gambarUbin(); gambarTindakan(); gambarRekap(); gambarSehat(); pasangJudul();
+  $('ketWaktu').textContent = 'Per ' + new Date().toLocaleString('id-ID',
+    { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  $('kaki').innerHTML = 'Ambang: jatuh tempo \u2264' + AMBANG.segera + ' hari &middot; macet \u2265' +
+    AMBANG.macet + ' hari tanpa perubahan &middot; brand diam \u2265' + AMBANG.diam + ' hari.<br>' +
+    'Sumber: sheet Kartu &amp; Subtask lewat getAgendaHub. Halaman ini membaca saja \u2014 perbaikannya di papan agenda.';
+}
+
+$('ubin').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('.ubin') : null;
+  if(!b) return;
+  pilih = b.dataset.u;
+  gambarUbin(); gambarTindakan();
+});
+
+function muat(tok, pertama){
+  $('btnSegar').disabled = true;
+  $('btnSegar').textContent = '\u22ef Memuat';
+  return fetch(AS + '?action=getAgendaHub&password=' + encodeURIComponent(tok))
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.success) throw new Error((d && d.error) || 'Gagal memuat');
+      DATA = d; HASIL = hitung(d.kartu || []);
+      if(pertama) document.body.className = '';
+      gambarSemua();
+    })
+    .catch(function(e){
+      if(pertama){
+        $('gpesan').textContent = 'Gagal memuat data: ' + e.message +
+          '. Kalau sesimu sudah kedaluwarsa, masuk lagi lewat halaman login.';
+      }else{
+        $('ketWaktu').textContent = 'Gagal menyegarkan: ' + e.message;
+      }
+    })
+    .then(function(){
+      $('btnSegar').disabled = false;
+      $('btnSegar').innerHTML = '&#10227; Segarkan';
+    });
+}
+
+(function mulai(){
+  var s = sesi();
+  if(!s) return;                      // tanpa sesi: gerbang tetap tampil
+  if(s.peran !== 'BOD'){
+    /* Bukan sekadar sopan santun tampilan: getAgendaHub tanpa brand diperiksa
+       verifyBodPassword_/verifyFinancePassword_ di server, jadi sesi Brand
+       ditolak juga di sana. Lebih baik dikatakan di sini daripada halaman
+       terbuka lalu kosong tanpa penjelasan. */
+    $('gpesan').textContent = 'Halaman ini untuk pengelola backend (peran BOD). Akunmu berperan ' +
+      s.peran + ', jadi tujuanmu bukan di sini.';
+    $('gtaut').textContent = 'Kembali ke hub \u2192';
+    return;
+  }
+  $('whoNama').textContent = s.nama || 'Masuk';
+  $('whoKet').textContent = [s.jabatan, s.peran].filter(Boolean).join(' \u00b7 ');
+  $('who').hidden = false;
+  $('btnKeluar').hidden = false;
+  $('btnKeluar').addEventListener('click', function(){
+    try{ localStorage.removeItem('nrnSesi'); }catch(_){}
+    location.href = HUB;
+  });
+  $('btnSegar').addEventListener('click', function(){ muat(s.t, false); });
+  muat(s.t, true);
+})();
+</script>
+<script>
+/* ══════════ TABEL BISA DI-SORT (klik header thead) ══════════
+   Delegasi global: klik <th> → urutkan baris <tbody>. Bekerja untuk SEMUA
+   tabel data tanpa mengubah tiap fungsi render. Klik lagi = balik arah.
+   Baris "Total"/pesan-kosong (punya colspan) tetap menempel di bawah.
+   Blok ini disalin dari nrn-dashboard. Kalau logika tipe kolomnya
+   diperbaiki, perbaiki di kedua app. */
+(function(){
+  var MON={jan:1,feb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,agt:8,aug:8,sep:9,okt:10,oct:10,nov:11,nop:11,des:12,dec:12};
+  function txt(td){
+    if(!td) return '';
+    if(td.dataset && td.dataset.sort!=null) return td.dataset.sort;
+    var sel=td.querySelector('select');
+    if(sel) return String(sel.value||'').trim();   // select: textContent = semua opsi (menyesatkan)
+    var t=(td.textContent||'').trim();
+    if(t) return t;                                  // ada teks tampilan → pakai itu
+    var f=td.querySelector('input,textarea');       // sel input murni (agenda editable) → pakai value
+    return f ? String(f.value||'').trim() : '';
+  }
+  function isBlank(s){ s=String(s).trim().toLowerCase(); return s===''||s==='—'||s==='-'||s.indexOf('belum')===0; }
+  function toDate(s){
+    s=String(s).trim(); var m;
+    if((m=s.match(/^(\d{4})-(\d{2})-(\d{2})/)))      return Date.UTC(+m[1],+m[2]-1,+m[3]);
+    if((m=s.match(/^(\d{1,2})[\/](\d{1,2})[\/](\d{4})/))) return Date.UTC(+m[3],+m[2]-1,+m[1]);
+    if((m=s.match(/^(\d{1,2})\s+([A-Za-z]{3,})\.?\s+(\d{4})/))){ var mm=MON[m[2].slice(0,3).toLowerCase()]; if(mm) return Date.UTC(+m[3],mm-1,+m[1]); }
+    return null;
+  }
+  function toNum(s){
+    var t=String(s).replace(/rp\.?/ig,'').replace(/%/g,'').trim();
+    var m=t.match(/-?\d[\d.,]*/); if(!m) return null;
+    var n=m[0].replace(/\./g,'').replace(',', '.'); var v=parseFloat(n);
+    return isNaN(v)?null:v;
+  }
+  // Nama bulan Indonesia → urut kronologis, bukan alfabetis (Juni sebelum Juli)
+  var BULAN={januari:1,februari:2,maret:3,april:4,mei:5,juni:6,juli:7,agustus:8,september:9,oktober:10,november:11,desember:12};
+  function toBulan(s){ var v=BULAN[String(s).trim().toLowerCase()]; return v||null; }
+  // Tipe kolom dari mayoritas sel non-kosong: 'bulan' | 'date' | 'num' | 'str'
+  function colType(rows, i){
+    var b=0,d=0,n=0,c=0;
+    for(var r=0;r<rows.length;r++){
+      var s=txt(rows[r].children[i]); if(isBlank(s)) continue; c++;
+      if(toBulan(s)!=null) b++; else if(toDate(s)!=null) d++; else if(toNum(s)!=null) n++;
+    }
+    if(!c) return 'str';
+    if(b/c>=0.6) return 'bulan';
+    if(d/c>=0.6) return 'date';
+    if(n/c>=0.6) return 'num';
+    return 'str';
+  }
+  function keyOf(s,type){
+    if(isBlank(s)) return null;
+    if(type==='bulan') return toBulan(s);
+    if(type==='date')  return toDate(s);
+    if(type==='num')   return toNum(s);
+    return String(s).toLowerCase();
+  }
+  // Baris "penutup" (Total / pesan kosong): ada sel ber-colspan
+  function isFooter(tr){
+    for(var i=0;i<tr.children.length;i++){ if(tr.children[i].hasAttribute('colspan')) return true; }
+    return false;
+  }
+  function sortTable(table, thIdx, th){
+    var tbody=table.tBodies[0]; if(!tbody) return;
+    var all=Array.prototype.slice.call(tbody.rows);
+    var body=[], foot=[];
+    all.forEach(function(r){ (isFooter(r)?foot:body).push(r); });
+    if(body.length<2 && foot.length) { /* tetap boleh, tapi 1 baris tak perlu */ }
+    var type=colType(body, thIdx);
+    // Arah: simpan di dataset table
+    var prev=table.getAttribute('data-sort-col');
+    var dir = (prev==String(thIdx) && table.getAttribute('data-sort-dir')==='asc') ? 'desc' : 'asc';
+    table.setAttribute('data-sort-col', thIdx);
+    table.setAttribute('data-sort-dir', dir);
+    var sign = dir==='asc' ? 1 : -1;
+    body.sort(function(a,b){
+      var ka=keyOf(txt(a.children[thIdx]),type), kb=keyOf(txt(b.children[thIdx]),type);
+      if(ka==null && kb==null) return 0;
+      if(ka==null) return 1;          // kosong selalu di bawah
+      if(kb==null) return -1;
+      if(ka<kb) return -1*sign;
+      if(ka>kb) return 1*sign;
+      return 0;
+    });
+    body.forEach(function(r){ tbody.appendChild(r); });
+    foot.forEach(function(r){ tbody.appendChild(r); }); // Total tetap paling bawah
+    // Indikator panah di header
+    var heads=th.parentNode.children;
+    for(var i=0;i<heads.length;i++){ var s=heads[i].querySelector('.sort-ind'); if(s) s.remove(); }
+    var ind=document.createElement('span'); ind.className='sort-ind'; ind.textContent = dir==='asc'?' ▲':' ▼';
+    th.appendChild(ind);
+  }
+  document.addEventListener('click', function(e){
+    var th=e.target.closest ? e.target.closest('th') : null;
+    if(!th) return;
+    var thead=th.closest('thead'); if(!thead) return;
+    var table=th.closest('table'); if(!table) return;
+    if(th.hasAttribute('data-nosort')) return;   // header yg sengaja dikecualikan
+    if(th.onclick) return;                        // header yg sudah punya handler sendiri (mis. sort finance lama)
+    var row=th.parentNode, idx=Array.prototype.indexOf.call(row.children, th);
+    try{ sortTable(table, idx, th); }catch(err){}
+  }, false);
+})();
+</script>
+</body>
+</html>
