@@ -525,7 +525,11 @@ $('ubin').addEventListener('click', function(e){
 function muat(tok, pertama){
   $('btnSegar').disabled = true;
   $('btnSegar').textContent = '\u22ef Memuat';
-  return fetch(AS + '?action=getAgendaHub&password=' + encodeURIComponent(tok))
+  /* pertama=false berarti tombol Segarkan yang menekan. Server men-cache
+     jawaban getAgendaHub 5 menit, jadi tanpa 'fresh=1' tombol itu bisa
+     menyajikan muatan yang sama persis dan terasa tidak berfungsi. */
+  return fetch(AS + '?action=getAgendaHub&password=' + encodeURIComponent(tok)
+                  + (pertama ? '' : '&fresh=1'))
     .then(function(r){ return r.json(); })
     .then(function(d){
       if(!d || !d.success) throw new Error((d && d.error) || 'Gagal memuat');
