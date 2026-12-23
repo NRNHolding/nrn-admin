@@ -481,6 +481,14 @@ function kIsiPic(){
   var nama = {};
   pakai.forEach(function(x){ var q = kItem(x).pic.trim(); if(q) nama[q] = 1; });
   var urut = Object.keys(nama).sort();
+
+  /* Nol PIC = kendali mati. Di data NRN sekarang 89 dari 91 kartu tidak punya
+     PIC, jadi di ubin Lewat tenggat / Jatuh tempo / Macet dropdown ini pernah
+     tampil berisi "Semua PIC" saja. Menawarkan pilihan yang tidak memilih apa
+     pun membuat orang mengira saringannya rusak. kPakaiPic() tidak cukup: itu
+     cuma melihat JENIS ubin, bukan apakah barisnya benar-benar punya PIC. */
+  if(!urut.length){ sel.hidden = true; kPicK = ''; return; }
+
   if(kPicK && urut.indexOf(kPicK) < 0) kPicK = '';   // PIC itu tidak ada di brand ini
   sel.innerHTML = '<option value="">Semua PIC</option>' + urut.map(function(q){
     return '<option value="' + esc(q) + '"' + (q === kPicK ? ' selected' : '') + '>' + esc(q) + '</option>';
