@@ -113,8 +113,18 @@ tbody tr:hover td{background:#fafaf8}
 @media(max-width:1100px){.ubinkisi{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:700px){.sehatkisi{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.ubinkisi{grid-template-columns:repeat(2,1fr)}.header{padding-left:16px;padding-right:16px}.wrap{padding-left:14px;padding-right:14px}}
+.tsaring{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tsaring input,.tsaring select{min-height:44px;padding:0 12px;border-radius:10px;
+  border:1px solid var(--cream3);background:var(--cream1);color:var(--text1)}
+.tsaring input{flex:1 1 240px;min-width:0}
+.tsaring .ket{margin-left:auto}
+.tlagi{margin-top:10px;text-align:center}
+
 /* Sentuh: blok ini WAJIB paling akhir. Aturan di sini sengaja menimpa yang
    di atas; blok lain yang ditambahkan sesudahnya membuat timpaan ini kalah. */
+  /* Tautan Akun di header. Anchor memakai kelas tombol, jadi perlu
+     dinetralkan supaya tidak bergaris bawah dan tingginya sama. */
+  a.hbtn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 @media (pointer: coarse){
   input,select,textarea{font-size:16px}   /* 16px mencegah iOS membesarkan halaman */
   .ubin{padding:15px 14px}
@@ -206,6 +216,7 @@ dialog#laci::backdrop{background:rgba(10,20,20,.55)}
       <div class="hkanan">
         <div class="who" id="who" hidden><b id="whoNama"></b><span id="whoKet"></span></div>
         <button class="hbtn" id="btnSegar" type="button" title="Muat ulang data tanpa keluar">&#10227; Segarkan</button>
+        <a class="hbtn" id="lnkAkun" href="../nrn-hub/akun.html" hidden>Akun</a>
         <button class="hbtn" id="btnKeluar" type="button" hidden>Keluar</button>
       </div>
     </div>
@@ -227,7 +238,15 @@ dialog#laci::backdrop{background:rgba(10,20,20,.55)}
   <section>
     <div class="stitle"><h2 id="judulTindakan">Daftar tindakan</h2>
       <span class="ket">Klik ubin di atas untuk menyaring &middot; klik judul kolom untuk mengurutkan.</span></div>
+    <div class="kchip" id="chipKontrol"></div>
+    <div class="tsaring">
+      <input id="cariTindakan" type="search" placeholder="Cari kartu, pekerjaan, atau PIC…" autocomplete="off">
+      <select id="picTindakan"><option value="">Semua PIC</option></select>
+      <button class="kbtn" type="button" id="resetTindakan" hidden>Hapus saringan</button>
+      <span class="ket" id="ketTindakan"></span>
+    </div>
     <div class="kotak"><div class="tablewrap"><table id="tblTindakan"></table></div></div>
+    <div class="tlagi"><button class="kbtn" type="button" id="btnLagi" hidden></button></div>
   </section>
   <section>
     <div class="stitle"><h2>Rekap per brand</h2><span class="ket">Brand mana yang jalan, brand mana yang diam.</span></div>
@@ -409,9 +428,80 @@ function gambarUbin(){
   }).join('');
 }
 
+/* Daftar "Lewat tenggat" bisa 199 baris. Menggulir sepanjang itu bukan
+   membaca — orangnya berhenti melihat sebelum sampai bawah. Jadi daftarnya
+   disaring dan dipotong, bukan ditampilkan utuh. */
+var kBrandK = '', kCariK = '', kPicK = '', kBatasK = 40;
+var K_AWAL = 40;
+
+// Tiap ubin punya BENTUK baris yang berbeda (brandDiam = objek brand,
+// tanpaPic/belumRinci = kartu, sisanya = {k,s}). Satu penormal di sini,
+// supaya penyaringnya tidak perlu tahu sedang melihat ubin yang mana.
+function kItem(x){
+  if(pilih === 'brandDiam') return { brand:x.brand, teks:x.brand, pic:'' };
+  if(pilih === 'tanpaPic' || pilih === 'belumRinci')
+    return { brand:x.brand, teks:[x.judul, x.kategori].join(' '), pic:String(x.pic||'') };
+  return { brand:x.k.brand,
+           teks:[x.k.judul, x.s.judul, x.s.status].join(' '),
+           pic:String(x.k.pic||'') };
+}
+
+// PIC tidak berlaku di ubin yang barisnya bukan pekerjaan, dan di
+// "Kartu tanpa PIC" semuanya memang kosong — menyaringnya tidak ada gunanya.
+function kPakaiPic(){ return pilih !== 'brandDiam' && pilih !== 'tanpaPic'; }
+
+function kSaring(list){
+  var cari = kCariK.trim().toLowerCase();
+  return list.filter(function(x){
+    var it = kItem(x);
+    if(kBrandK && it.brand !== kBrandK) return false;
+    if(kPicK && it.pic.trim() !== kPicK) return false;
+    if(cari && (it.teks + ' ' + it.pic).toLowerCase().indexOf(cari) < 0) return false;
+    return true;
+  });
+}
+
+function kChipsKontrol(){
+  var br = (HASIL && HASIL.brandUrut) || [];
+  $('chipKontrol').innerHTML = [''].concat(br).map(function(b){
+    return '<button type="button" data-set="k" data-br="' + esc(b) + '" aria-pressed="' +
+      (b === kBrandK) + '">' + esc(b || 'Semua brand') + '</button>';
+  }).join('');
+}
+
+// Daftar PIC diambil dari baris yang LOLOS saringan brand, bukan dari
+// semuanya: PIC yang tidak mungkin muncul tidak perlu ditawarkan.
+function kIsiPic(){
+  var sel = $('picTindakan');
+  sel.hidden = !kPakaiPic();
+  if(sel.hidden){ kPicK = ''; return; }
+  var pakai = (HASIL[pilih] || []).filter(function(x){
+    return !kBrandK || kItem(x).brand === kBrandK;
+  });
+  var nama = {};
+  pakai.forEach(function(x){ var q = kItem(x).pic.trim(); if(q) nama[q] = 1; });
+  var urut = Object.keys(nama).sort();
+  if(kPicK && urut.indexOf(kPicK) < 0) kPicK = '';   // PIC itu tidak ada di brand ini
+  sel.innerHTML = '<option value="">Semua PIC</option>' + urut.map(function(q){
+    return '<option value="' + esc(q) + '"' + (q === kPicK ? ' selected' : '') + '>' + esc(q) + '</option>';
+  }).join('');
+}
+
+function kResetSaring(){
+  kBrandK = ''; kCariK = ''; kPicK = ''; kBatasK = K_AWAL;
+  $('cariTindakan').value = '';
+  gambarTindakan();
+}
+
 function gambarTindakan(){
-  var u = UBIN.filter(function(x){ return x.id === pilih; })[0], list = HASIL[pilih] || [], kolom, baris;
+  var u = UBIN.filter(function(x){ return x.id === pilih; })[0], kolom, baris;
   $('judulTindakan').textContent = u ? u.label : 'Daftar tindakan';
+
+  kChipsKontrol();
+  kIsiPic();
+  var semua = HASIL[pilih] || [];
+  var lolos = kSaring(semua);
+  var list  = lolos.slice(0, kBatasK);
   if(pilih === 'brandDiam'){
     kolom = ['Brand','Kartu aktif','Subtask berjalan','Terakhir disentuh','Diam'];
     baris = list.map(function(b){
@@ -442,11 +532,27 @@ function gambarTindakan(){
         '</td><td class="lemah">' + esc(x.s.status) + '</td></tr>';
     });
   }
+  var adaSaringan = !!(kBrandK || kPicK || kCariK.trim());
+
   $('tblTindakan').innerHTML =
     '<thead><tr>' + kolom.map(function(c){ return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
     (baris.length ? baris.join('')
-      : '<tr><td class="kosong" colspan="' + kolom.length + '">Tidak ada yang masuk kategori ini. Bagus.</td></tr>') +
+      : '<tr><td class="kosong" colspan="' + kolom.length + '">' +
+        (adaSaringan ? 'Tidak ada yang cocok dengan saringan ini.'
+                     : 'Tidak ada yang masuk kategori ini. Bagus.') + '</td></tr>') +
     '</tbody>';
+
+  /* Selalu sebut DUA angka. "40 baris" saja menyesatkan: orangnya mengira
+     itu seluruhnya, lalu mengambil keputusan dari sepertiga daftar. */
+  $('ketTindakan').textContent = !semua.length ? '' :
+    (lolos.length === semua.length
+      ? list.length + ' dari ' + semua.length
+      : list.length + ' dari ' + lolos.length + ' (disaring dari ' + semua.length + ')');
+
+  var lagi = $('btnLagi');
+  lagi.hidden = lolos.length <= list.length;
+  lagi.textContent = 'Tampilkan ' + (lolos.length - list.length) + ' lagi';
+  $('resetTindakan').hidden = !adaSaringan;
 }
 
 function gambarRekap(){
@@ -519,8 +625,20 @@ $('ubin').addEventListener('click', function(e){
   var b = e.target.closest ? e.target.closest('.ubin') : null;
   if(!b) return;
   pilih = b.dataset.u;
+  kBatasK = K_AWAL;          // ubin baru: mulai dari atas lagi
   gambarUbin(); gambarTindakan();
 });
+
+$('cariTindakan').addEventListener('input', function(){
+  kCariK = this.value; kBatasK = K_AWAL; gambarTindakan();
+});
+$('picTindakan').addEventListener('change', function(){
+  kPicK = this.value; kBatasK = K_AWAL; gambarTindakan();
+});
+$('btnLagi').addEventListener('click', function(){
+  kBatasK += 60; gambarTindakan();
+});
+$('resetTindakan').addEventListener('click', kResetSaring);
 
 function muat(tok, pertama){
   $('btnSegar').disabled = true;
@@ -568,6 +686,7 @@ function muat(tok, pertama){
   $('whoKet').textContent = [s.jabatan, s.peran].filter(Boolean).join(' \u00b7 ');
   $('who').hidden = false;
   $('btnKeluar').hidden = false;
+  $('lnkAkun').hidden = false;
   $('btnKeluar').addEventListener('click', function(){
     try{ localStorage.removeItem('nrnSesi'); }catch(_){}
     location.href = HUB;
@@ -871,6 +990,9 @@ document.addEventListener('click', function(e){
   if(t.dataset.set){
     if(t.dataset.set === 'm'){ kBrandM = t.dataset.br; kGambarMeet(); }
     else if(t.dataset.set === 't'){ kBrandT = t.dataset.br; kGambarTagih(); }
+    // 'k' WAJIB punya cabang sendiri: kalau jatuh ke else di bawah, chip
+    // brand di tab Kontrol diam-diam menyaring tab Bank Ide.
+    else if(t.dataset.set === 'k'){ kBrandK = t.dataset.br; kBatasK = K_AWAL; gambarTindakan(); }
     else { kBrandI = t.dataset.br; kGambarIde(); }
     return;
   }
