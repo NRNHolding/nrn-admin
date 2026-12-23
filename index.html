@@ -121,6 +121,59 @@ tbody tr:hover td{background:#fafaf8}
   .hbtn{min-height:40px}
   thead th,tbody td{padding-top:13px;padding-bottom:13px}
 }
+
+/* ══ Kontrol Holding: Notulen Meeting & Bank Ide ══
+   Dari mockup "Kontrol Holding" (22 Des 2026). Tab Tagihan-nya sengaja
+   belum dibangun: dia menumpang kartu agenda yang sedang dipakai orang. */
+.tabbar{display:flex;gap:4px;margin-top:16px;overflow-x:auto;scrollbar-width:none;
+  --tepi:var(--green);              /* penutup: WAJIB disetel di sini, bukan di media query */
+  --tepi2:rgba(16,20,24,.42);       /* latar hijau gelap menelan bayangan yang lebih tipis */
+  background-image:linear-gradient(to right,var(--tepi),transparent 16px),
+    linear-gradient(to left,var(--tepi),transparent 16px),
+    linear-gradient(to right,var(--tepi2),transparent 13px),
+    linear-gradient(to left,var(--tepi2),transparent 13px);
+  background-position:0 0,100% 0,0 0,100% 0;background-repeat:no-repeat;
+  background-size:24px 100%,24px 100%,15px 100%,15px 100%;
+  background-attachment:local,local,scroll,scroll}
+.tabbar::-webkit-scrollbar{display:none}
+.tabbar button{flex:none;min-height:44px;padding:0 17px;border:0;border-radius:8px 8px 0 0;
+  background:none;color:#cfe0e0;font:inherit;font-weight:600;cursor:pointer}
+.tabbar button[aria-selected=true]{background:var(--cream);color:var(--text)}
+.kchip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.kchip button{min-height:40px;padding:0 15px;border-radius:99px;border:1px solid var(--cream3);
+  background:var(--white);font:inherit;font-weight:500;cursor:pointer}
+.kchip button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:700}
+.krow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;padding:14px 16px;align-items:start}
+.krow+.krow{border-top:1px solid var(--cream2)}
+.krow b{display:block;font-size:16.5px;overflow-wrap:anywhere}
+.krow small{display:block;font-size:14px;color:var(--text2);margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
+.ktin{margin:7px 0 0;padding-left:18px;font-size:14px;color:var(--text2)}
+.ktin li{margin-top:2px}
+.kbtn{min-height:40px;padding:0 14px;border-radius:var(--radius);border:1px solid var(--cream3);
+  background:var(--white);font:inherit;font-weight:600;cursor:pointer}
+.kbtn.u{background:var(--gold);border-color:var(--gold);color:#fff}
+.kbtn.m{color:var(--red)}
+dialog#laci{border:0;padding:0;margin:0 0 0 auto;width:min(560px,100%);max-width:none;
+  height:100dvh;max-height:none;background:var(--white);color:var(--text)}
+dialog#laci::backdrop{background:rgba(10,20,20,.55)}
+#fm{height:100%;display:flex;flex-direction:column}
+.fh{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:14px 18px;border-bottom:1px solid var(--cream2)}
+.fh h2{margin:0;font-size:21px}
+.fb{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:15px}
+.fb label{display:block;font-size:14px;font-weight:600;color:var(--text2)}
+.fb input,.fb select,.fb textarea{display:block;width:100%;min-height:46px;margin-top:5px;
+  padding:9px 12px;border:1px solid var(--cream3);border-radius:var(--radius);
+  background:var(--cream);color:var(--text);font:inherit;font-size:16px;font-weight:400}
+.fb textarea{min-height:92px;resize:vertical}
+.fdua{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fbr{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding:12px;
+  border:1px solid var(--cream2);border-radius:var(--radius);margin-top:8px}
+.fbr label:first-child{grid-column:1/-1}
+.ff{display:flex;justify-content:space-between;gap:10px;padding:12px 18px;border-top:1px solid var(--cream2)}
+#ktoast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9;
+  background:var(--text);color:#fff;border-radius:var(--radius);padding:11px 16px;max-width:calc(100% - 32px)}
+@media(max-width:700px){.krow{grid-template-columns:minmax(0,1fr)}.fdua{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="memuat">
@@ -149,10 +202,16 @@ tbody tr:hover td{background:#fafaf8}
         <button class="hbtn" id="btnKeluar" type="button" hidden>Keluar</button>
       </div>
     </div>
+    <nav class="tabbar" id="tabbar" role="tablist" aria-label="Bagian">
+      <button role="tab" type="button" data-k="kontrol" aria-selected="true">Kontrol</button>
+      <button role="tab" type="button" data-k="meeting" aria-selected="false">Meeting</button>
+      <button role="tab" type="button" data-k="ide" aria-selected="false">Bank Ide</button>
+    </nav>
   </div>
 </div>
 
 <div class="wrap" id="app">
+  <div id="pKontrol">
   <section>
     <div class="stitle"><h2>Butuh perhatian</h2><span class="ket" id="ketWaktu"></span></div>
     <div class="ubinkisi" id="ubin"></div>
@@ -171,8 +230,38 @@ tbody tr:hover td{background:#fafaf8}
       <span class="ket">Bukan keterlambatan &mdash; ini yang membuat laporannya tidak bisa dipercaya.</span></div>
     <div class="sehatkisi" id="sehat"></div>
   </section>
+  </div>
+
+  <div id="pMeeting" hidden>
+    <section>
+      <div class="stitle"><h2>Notulen meeting</h2>
+        <span class="ket">Keputusan dan apa yang dibutuhkan dari holding, per brand.</span></div>
+      <div class="kchip" id="chipMeet"></div>
+      <div class="kotak"><div id="lsMeet"></div></div>
+      <p style="margin:14px 0 0"><button class="kbtn u" type="button" id="addMeet">+ Notulen baru</button></p>
+    </section>
+  </div>
+
+  <div id="pIde" hidden>
+    <section>
+      <div class="stitle"><h2>Bank ide</h2>
+        <span class="ket">Simpan di sini dulu, lalu brand yang memilih.</span></div>
+      <div class="kchip" id="chipIde"></div>
+      <div id="lsIde"></div>
+      <p style="margin:14px 0 0"><button class="kbtn u" type="button" id="addIde">+ Ide baru</button></p>
+    </section>
+  </div>
+
   <div class="kaki" id="kaki"></div>
 </div>
+
+<dialog id="laci" aria-labelledby="jl"><form id="fm" novalidate>
+  <div class="fh"><h2 id="jl"></h2><button class="kbtn" type="button" id="fTutup">Tutup</button></div>
+  <div class="fb" id="fb"></div>
+  <div class="ff"><button class="kbtn m" type="button" id="fHapus">Hapus</button>
+    <button class="kbtn u" type="submit" id="fSimpan">Simpan</button></div>
+</form></dialog>
+<div id="ktoast" role="status" hidden></div>
 
 <script>
 'use strict';
@@ -464,6 +553,229 @@ function muat(tok, pertama){
   $('btnSegar').addEventListener('click', function(){ muat(s.t, false); });
   muat(s.t, true);
 })();
+
+/* ══ Kontrol Holding: Notulen Meeting & Bank Ide ══════════════════
+   Dari mockup "Kontrol Holding" (22 Des 2026, artifact 216086b2).
+   Mockup itu punya empat tab; waktu nrn-admin dibangun hanya Rekap yang
+   ikut, karena app ini sengaja dibuat tanpa rute backend baru. Meeting
+   dan Bank Ide tidak bisa ikut aturan itu — keduanya perlu MENYIMPAN —
+   jadi mereka dapat dua sheet sendiri dan rute getKontrol/simpan*.
+
+   Tagihan dari mockup BELUM dibangun: dia menumpang kartu agenda yang
+   sedang dipakai orang. Kolom Tindakan di notulen sudah menyiapkan
+   datanya (satu baris per pekerjaan), tinggal dibaca.
+
+   Datanya dimuat MALAS — baru saat tabnya dibuka. Muat awal halaman ini
+   sudah ~7 detik oleh getAgendaHub; tidak perlu ditambah sebelum perlu. */
+/* Token dibaca ULANG dari sesi tiap dipakai, bukan disimpan di variabel.
+   Sempat ditulis `var TOK = ''` lalu diisi dari dalam mulai() — dan selalu
+   kosong: blok ini ada SESUDAH mulai() di berkas, jadi `var TOK = ''`
+   dieksekusi belakangan dan menimpa balik nilainya. Deklarasinya terangkat,
+   assignment-nya tidak. */
+function kTok(){ var s = sesi(); return (s && s.t) || ''; }
+var KON = null, kTab = 'kontrol', kBrandM = '', kBrandI = '', kEdit = null, kToastT, kSedang = false;
+
+function kToast(t){
+  var e = $('ktoast'); e.textContent = t; e.hidden = false;
+  clearTimeout(kToastT); kToastT = setTimeout(function(){ e.hidden = true; }, 3500);
+}
+function kTgl(t){
+  if(!t) return '';
+  var d = new Date(String(t) + 'T00:00');
+  return isNaN(d.getTime()) ? String(t)
+    : d.toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' });
+}
+function kHariIni(){
+  var d = new Date(), z = function(n){ return (n<10?'0':'') + n; };
+  return d.getFullYear() + '-' + z(d.getMonth()+1) + '-' + z(d.getDate());
+}
+
+function kMuat(){
+  if(!kTok() || kSedang) return;
+  kSedang = true;
+  $('lsMeet').innerHTML = '<p class="kosong">Memuat\u2026</p>';
+  $('lsIde').innerHTML  = '<div class="kotak"><p class="kosong">Memuat\u2026</p></div>';
+  fetch(AS + '?action=getKontrol&password=' + encodeURIComponent(kTok()))
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.success) throw new Error((d && d.error) || 'Gagal memuat');
+      KON = d; kGambar();
+    })
+    .catch(function(e){
+      var pesan = '<p class="kosong">Gagal memuat: ' + esc(e.message) + '</p>';
+      $('lsMeet').innerHTML = pesan;
+      $('lsIde').innerHTML  = '<div class="kotak">' + pesan + '</div>';
+    })
+    .then(function(){ kSedang = false; });
+}
+
+function kChips(el, aktif, set){
+  var br = (KON && KON.brandList) || [];
+  $(el).innerHTML = [''].concat(br).map(function(b){
+    return '<button type="button" data-set="' + set + '" data-br="' + esc(b) + '" aria-pressed="' +
+      (b === aktif) + '">' + esc(b || 'Semua brand') + '</button>';
+  }).join('');
+}
+
+function kGambarMeet(){
+  kChips('chipMeet', kBrandM, 'm');
+  var a = ((KON && KON.meeting) || [])
+    .filter(function(x){ return !kBrandM || x.brand === kBrandM; })
+    .sort(function(p, q){ return String(q.tanggal||'').localeCompare(String(p.tanggal||'')); });
+  $('lsMeet').innerHTML = a.length ? a.map(function(x){
+    var sub = [x.brand, kTgl(x.tanggal), x.peserta].filter(Boolean).join(' \u00b7 ');
+    var h = '<div class="krow"><div><b>' + esc(x.judul) + '</b><small>' + esc(sub) + '</small>';
+    if(x.keputusan) h += '<small><b>Keputusan:</b> ' + esc(x.keputusan) + '</small>';
+    if(x.bantuan)   h += '<small><b>Butuh dari holding:</b> ' + esc(x.bantuan) + '</small>';
+    if(x.tindakan && x.tindakan.length){
+      h += '<ul class="ktin">' + x.tindakan.map(function(t){
+        return '<li>' + esc(t.kerja) + (t.pic ? ' \u2014 ' + esc(t.pic) : '') +
+          (t.tenggat ? ' \u00b7 ' + esc(kTgl(t.tenggat)) : '') + '</li>';
+      }).join('') + '</ul>';
+    }
+    if(x.oleh) h += '<small class="lemah">Ditulis ' + esc(x.oleh) +
+      (x.diubah ? ' \u00b7 diubah ' + esc(x.diubah) : '') + '</small>';
+    return h + '</div><div><button class="kbtn" type="button" data-ubah="m" data-id="' +
+      esc(x.id) + '">Ubah</button></div></div>';
+  }).join('') : '<p class="kosong">Belum ada notulen.</p>';
+}
+
+function kGambarIde(){
+  kChips('chipIde', kBrandI, 'i');
+  var st = (KON && KON.ideStatus) || [];
+  var a  = ((KON && KON.ide) || []).filter(function(x){ return !kBrandI || x.brand === kBrandI; });
+  var h = st.map(function(nm){
+    var g = a.filter(function(x){ return x.status === nm; });
+    if(!g.length) return '';
+    return '<section><div class="stitle"><h2>' + esc(nm) +
+      '</h2><span class="ket">' + g.length + '</span></div><div class="kotak">' +
+      g.map(function(x){
+        return '<div class="krow"><div><b>' + esc(x.ide) + '</b><small>' + esc(x.brand) + '</small>' +
+          (x.catatan ? '<small>' + esc(x.catatan) + '</small>' : '') +
+          (x.oleh ? '<small class="lemah">Ditulis ' + esc(x.oleh) + '</small>' : '') +
+          '</div><div><button class="kbtn" type="button" data-ubah="i" data-id="' +
+          esc(x.id) + '">Ubah</button></div></div>';
+      }).join('') + '</div></section>';
+  }).join('');
+  $('lsIde').innerHTML = h || '<div class="kotak"><p class="kosong">Belum ada ide.</p></div>';
+}
+
+function kGambar(){ kGambarMeet(); kGambarIde(); }
+
+function kGantiTab(k){
+  kTab = k;
+  var b = $('tabbar').children;
+  for(var i=0;i<b.length;i++) b[i].setAttribute('aria-selected', b[i].dataset.k === k);
+  $('pKontrol').hidden = k !== 'kontrol';
+  $('pMeeting').hidden = k !== 'meeting';
+  $('pIde').hidden     = k !== 'ide';
+  if(k !== 'kontrol' && !KON) kMuat();
+}
+
+/* ── Laci isian ────────────────────────────────────────────────── */
+function kIsi(n, l, t, v, extra){
+  v = v == null ? '' : v;
+  if(t === 'area') return '<label>' + l + '<textarea name="' + n + '" id="f-' + n + '">' + esc(v) + '</textarea></label>';
+  return '<label>' + l + '<input type="' + t + '" name="' + n + '" id="f-' + n +
+    '" value="' + esc(v) + '"' + (extra || '') + '></label>';
+}
+function kPilih(n, l, arr, v){
+  return '<label>' + l + '<select name="' + n + '" id="f-' + n + '">' + arr.map(function(o){
+    return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>';
+  }).join('') + '</select></label>';
+}
+function kLaci(kind, id){
+  if(!KON) return;
+  var daftar = kind === 'm' ? (KON.meeting||[]) : (KON.ide||[]);
+  var x = {}, i;
+  for(i=0;i<daftar.length;i++) if(daftar[i].id === id){ x = daftar[i]; break; }
+  kEdit = { kind: kind, id: x.id || '' };
+  var br = KON.brandList || [];
+  var brandAwal = x.brand || (kind === 'm' ? kBrandM : kBrandI) || br[0];
+  $('jl').textContent = (x.id ? 'Ubah ' : '') + (kind === 'm' ? 'Notulen' : 'Ide') + (x.id ? '' : ' baru');
+  $('fHapus').hidden = !x.id;
+
+  var h = kPilih('brand', 'Brand', br, brandAwal);
+  if(kind === 'm'){
+    var t = x.tindakan || [];
+    h += kIsi('judul', 'Topik meeting', 'text', x.judul) +
+      '<div class="fdua">' + kIsi('tanggal', 'Tanggal', 'date', x.tanggal || kHariIni()) +
+      kIsi('peserta', 'Peserta', 'text', x.peserta) + '</div>' +
+      kIsi('keputusan', 'Keputusan', 'area', x.keputusan) +
+      kIsi('bantuan', 'Yang dibutuhkan dari holding', 'area', x.bantuan) +
+      '<div><strong>Pekerjaan yang lahir dari meeting ini</strong>' +
+      '<p class="ket" style="margin:4px 0 0">Disimpan di notulen. Tab Tagihan belum dibangun, jadi belum ikut ditagih otomatis.</p>';
+    for(i=0;i<4;i++){
+      var it = t[i] || {};
+      h += '<div class="fbr">' + kIsi('k'+i, 'Pekerjaan', 'text', it.kerja) +
+        kIsi('p'+i, 'PIC', 'text', it.pic) + kIsi('d'+i, 'Tenggat', 'date', it.tenggat) + '</div>';
+    }
+    h += '</div>';
+  }else{
+    h += kIsi('ide', 'Ide', 'text', x.ide) +
+      kPilih('status', 'Status', KON.ideStatus || [], x.status) +
+      kIsi('catatan', 'Catatan', 'area', x.catatan);
+  }
+  $('fb').innerHTML = h;
+  if(!$('laci').open) $('laci').showModal();
+}
+
+function kNilai(){
+  var o = {}, f = new FormData($('fm')), it = f.entries(), e;
+  while(!(e = it.next()).done) o[e.value[0]] = String(e.value[1]).trim();
+  return o;
+}
+function kKirim(badan, sesudah){
+  $('fSimpan').disabled = true; $('fSimpan').textContent = 'Menyimpan\u2026';
+  badan.password = kTok();
+  fetch(AS, { method:'POST', body: JSON.stringify(badan) })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(!j || !j.success) throw new Error((j && j.error) || 'Gagal');
+      $('laci').close(); kToast(sesudah); KON = null; kMuat();
+    })
+    .catch(function(e){ kToast('Gagal: ' + e.message); })
+    .then(function(){ $('fSimpan').disabled = false; $('fSimpan').textContent = 'Simpan'; });
+}
+
+$('tabbar').addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('button[data-k]') : null;
+  if(b) kGantiTab(b.dataset.k);
+});
+document.addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('button') : null;
+  if(!t) return;
+  if(t.dataset.set){
+    if(t.dataset.set === 'm'){ kBrandM = t.dataset.br; kGambarMeet(); }
+    else { kBrandI = t.dataset.br; kGambarIde(); }
+    return;
+  }
+  if(t.dataset.ubah) kLaci(t.dataset.ubah, t.dataset.id);
+  else if(t.id === 'addMeet') kLaci('m', '');
+  else if(t.id === 'addIde')  kLaci('i', '');
+  else if(t.id === 'fTutup')  $('laci').close();
+});
+$('fHapus').addEventListener('click', function(){
+  if(!kEdit || !kEdit.id) return;
+  if(!confirm('Hapus ' + (kEdit.kind === 'm' ? 'notulen' : 'ide') + ' ini? Tidak bisa dibatalkan.')) return;
+  kKirim({ type: kEdit.kind === 'm' ? 'hapusMeeting' : 'hapusIde', id: kEdit.id }, 'Terhapus.');
+});
+$('fm').addEventListener('submit', function(e){
+  e.preventDefault();
+  if(!kEdit) return;
+  var v = kNilai(), badan;
+  if(kEdit.kind === 'm'){
+    if(!v.judul){ kToast('Topik meeting masih kosong.'); return; }
+    var tind = [], i;
+    for(i=0;i<4;i++) if(v['k'+i]) tind.push({ kerja:v['k'+i], pic:v['p'+i], tenggat:v['d'+i] });
+    badan = { type:'simpanMeeting', id:kEdit.id, brand:v.brand, tanggal:v.tanggal, judul:v.judul,
+              peserta:v.peserta, keputusan:v.keputusan, bantuan:v.bantuan, tindakan:tind };
+  }else{
+    if(!v.ide){ kToast('Idenya masih kosong.'); return; }
+    badan = { type:'simpanIde', id:kEdit.id, brand:v.brand, ide:v.ide, status:v.status, catatan:v.catatan };
+  }
+  kKirim(badan, 'Tersimpan.');
+});
 </script>
 <script>
 /* ══════════ TABEL BISA DI-SORT (klik header thead) ══════════
