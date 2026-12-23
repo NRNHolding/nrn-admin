@@ -140,7 +140,7 @@ tbody tr:hover td{background:#fafaf8}
   background:none;color:#cfe0e0;font:inherit;font-weight:600;cursor:pointer}
 .tabbar button[aria-selected=true]{background:var(--cream);color:var(--text)}
 .kchip{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.kchip button{min-height:40px;padding:0 15px;border-radius:99px;border:1px solid var(--cream3);
+.kchip button{min-height:44px;padding:0 15px;border-radius:99px;border:1px solid var(--cream3);
   background:var(--white);font:inherit;font-weight:500;cursor:pointer}
 .kchip button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#fff;font-weight:700}
 .krow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;padding:14px 16px;align-items:start}
@@ -149,7 +149,7 @@ tbody tr:hover td{background:#fafaf8}
 .krow small{display:block;font-size:14px;color:var(--text2);margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
 .ktin{margin:7px 0 0;padding-left:18px;font-size:14px;color:var(--text2)}
 .ktin li{margin-top:2px}
-.kbtn{min-height:40px;padding:0 14px;border-radius:var(--radius);border:1px solid var(--cream3);
+.kbtn{min-height:44px;padding:0 14px;border-radius:var(--radius);border:1px solid var(--cream3);
   background:var(--white);font:inherit;font-weight:600;cursor:pointer}
 .kbtn.u{background:var(--gold);border-color:var(--gold);color:#fff}
 .kbtn.m{color:var(--red)}
@@ -173,7 +173,14 @@ dialog#laci::backdrop{background:rgba(10,20,20,.55)}
 .ff{display:flex;justify-content:space-between;gap:10px;padding:12px 18px;border-top:1px solid var(--cream2)}
 #ktoast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9;
   background:var(--text);color:#fff;border-radius:var(--radius);padding:11px 16px;max-width:calc(100% - 32px)}
-@media(max-width:700px){.krow{grid-template-columns:minmax(0,1fr)}.fdua{grid-template-columns:1fr}}
+.ktag{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.ktag span{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--cream);color:var(--text2)}
+.ktag span.x{background:var(--red-bg);color:var(--red)}
+.ktag span.j{background:var(--amber-bg);color:var(--amber)}
+.ktag span.o{background:var(--gold-bg);color:var(--gold)}
+.kak{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.kak .kbtn{padding:0 12px;font-size:15px}
+@media(max-width:700px){.krow{grid-template-columns:minmax(0,1fr)}.fdua{grid-template-columns:1fr}.kak{justify-content:flex-start}}
 </style>
 </head>
 <body class="memuat">
@@ -204,6 +211,7 @@ dialog#laci::backdrop{background:rgba(10,20,20,.55)}
     </div>
     <nav class="tabbar" id="tabbar" role="tablist" aria-label="Bagian">
       <button role="tab" type="button" data-k="kontrol" aria-selected="true">Kontrol</button>
+      <button role="tab" type="button" data-k="tagih" aria-selected="false">Tagihan</button>
       <button role="tab" type="button" data-k="meeting" aria-selected="false">Meeting</button>
       <button role="tab" type="button" data-k="ide" aria-selected="false">Bank Ide</button>
     </nav>
@@ -230,6 +238,16 @@ dialog#laci::backdrop{background:rgba(10,20,20,.55)}
       <span class="ket">Bukan keterlambatan &mdash; ini yang membuat laporannya tidak bisa dipercaya.</span></div>
     <div class="sehatkisi" id="sehat"></div>
   </section>
+  </div>
+
+  <div id="pTagih" hidden>
+    <section>
+      <div class="stitle"><h2>Tagihan</h2>
+        <span class="ket">Pekerjaan yang kamu kejar. Pekerjaan dari notulen meeting masuk sendiri.</span></div>
+      <div class="kchip" id="chipTagih"></div>
+      <div id="lsTagih"></div>
+      <p style="margin:14px 0 0"><button class="kbtn u" type="button" id="addTagih">+ Tagihan baru</button></p>
+    </section>
   </div>
 
   <div id="pMeeting" hidden>
@@ -595,6 +613,7 @@ function kMuat(){
   kSedang = true;
   $('lsMeet').innerHTML = '<p class="kosong">Memuat\u2026</p>';
   $('lsIde').innerHTML  = '<div class="kotak"><p class="kosong">Memuat\u2026</p></div>';
+  $('lsTagih').innerHTML = '<div class="kotak"><p class="kosong">Memuat\u2026</p></div>';
   fetch(AS + '?action=getKontrol&password=' + encodeURIComponent(kTok()))
     .then(function(r){ return r.json(); })
     .then(function(d){
@@ -660,7 +679,79 @@ function kGambarIde(){
   $('lsIde').innerHTML = h || '<div class="kotak"><p class="kosong">Belum ada ide.</p></div>';
 }
 
-function kGambar(){ kGambarMeet(); kGambarIde(); }
+function kGambar(){ kGambarMeet(); kGambarIde(); kGambarTagih(); }
+
+/* ── Tagihan ──────────────────────────────────────────────────────
+   Janji tanggal MENGGANTIKAN tenggat sebagai tanggal jatuh tempo: begitu
+   orangnya menjanjikan tanggal baru, itu yang dipegang. Tenggat aslinya
+   tetap tersimpan supaya ketahuan sudah mundur berapa jauh. */
+var kBrandT = '';
+function kJatuh(x){ return x.janji || x.tenggat; }
+function kHari(t){
+  if(!t) return null;
+  var a = new Date(String(t) + 'T00:00'), b = new Date(kHariIni() + 'T00:00');
+  return Math.round((a - b) / 864e5);
+}
+function kLewat(x){ var h = kHari(kJatuh(x)); return !x.selesai && h !== null && h < 0; }
+
+/* Pesannya menanjak: pertama bertanya, kedua menawarkan bantuan, ketiga
+   minta keputusan dan menyebut report. Teks ini DISALIN, bukan dikirim —
+   app ini tidak pernah mengirim pesan ke siapa pun. */
+function kPesanTagih(x){
+  var n = (x.log || []).length, h = kHari(kJatuh(x)), nm = x.pic || ('tim ' + x.brand);
+  var telat = h === null ? 'belum punya tenggat'
+    : h < 0 ? 'sudah lewat ' + (-h) + ' hari'
+    : h === 0 ? 'jatuh tempo hari ini' : 'jatuh tempo ' + kTgl(kJatuh(x));
+  var soal = '"' + x.kerja + '"' + (x.agenda ? ' (' + x.agenda + ')' : '');
+  if(n >= 2) return 'Halo, aku minta bantuan untuk ' + x.brand + '. Pekerjaan ' + soal + ' ' + telat +
+    ' dan sudah ' + n + ' kali aku follow up' + (x.pic ? ' ke ' + x.pic : '') +
+    '. Bisa bantu putuskan: tetap dilanjutkan dengan tanggal baru, atau dihentikan? Statusnya akan aku tulis di report ke holding.';
+  if(n === 1) return 'Halo ' + nm + ', aku follow up lagi soal ' + soal + ' yang ' + telat +
+    '. Ada yang menghambat? Kalau butuh bantuan holding, bilang saja supaya aku bantu carikan jalan. Aku butuh tanggal selesainya hari ini ya.';
+  return 'Halo ' + nm + ', pekerjaan ' + soal + ' ' + telat +
+    '. Posisinya sekarang di mana? Kalau sudah selesai, tolong tandai di hub dan kirim buktinya. Kalau belum, kabari tanggal barunya hari ini ya.';
+}
+var KLV = ['Belum ditagih', 'Ditagih 1x', 'Ditagih 2x, naik ke pimpinan'];
+function kBarisTagih(x){
+  var h = kHari(kJatuh(x)), n = (x.log || []).length, t = '';
+  if(x.selesai){
+    t = '<span class="o">Selesai ' + esc(kTgl(x.selesai)) + '</span>';
+  }else{
+    t = h === null ? '<span class="j">Tanpa tenggat</span>'
+      : h < 0 ? '<span class="x">' + (x.janji ? 'Janji lewat ' : 'Lewat ') + (-h) + ' hari</span>'
+      : '<span class="o">' + (x.janji ? 'Janji ' : 'Tenggat ') + esc(kTgl(kJatuh(x))) + '</span>';
+    if(!x.pic) t += '<span class="j">Belum ada PIC</span>';
+    t += '<span>' + (n > 2 ? 'Ditagih ' + n + 'x, naik ke pimpinan' : KLV[n]) + '</span>';
+  }
+  var sub = [x.brand, x.agenda, x.pic].filter(Boolean).join(' \u00b7 ');
+  var h2 = '<div class="krow"><div><b>' + esc(x.kerja) + '</b><small>' + esc(sub) + '</small>' +
+    (x.catatan ? '<small>' + esc(x.catatan) + '</small>' : '') +
+    '<div class="ktag">' + t + '</div></div><div class="kak">';
+  if(x.selesai){
+    h2 += '<button class="kbtn" type="button" data-aksi="lagi" data-id="' + esc(x.id) + '">Buka lagi</button>';
+  }else{
+    h2 += '<button class="kbtn u" type="button" data-salin="' + esc(x.id) + '">Salin pesan</button>' +
+      '<button class="kbtn" type="button" data-aksi="tagih" data-id="' + esc(x.id) + '">Sudah ditagih</button>' +
+      '<button class="kbtn" type="button" data-aksi="beres" data-id="' + esc(x.id) + '">Selesai</button>';
+  }
+  return h2 + '<button class="kbtn" type="button" data-ubah="t" data-id="' + esc(x.id) + '">Ubah</button></div></div>';
+}
+function kKel(judul, arr){
+  if(!arr.length) return '';
+  return '<section><div class="stitle"><h2>' + judul + '</h2><span class="ket">' + arr.length +
+    '</span></div><div class="kotak">' + arr.map(kBarisTagih).join('') + '</div></section>';
+}
+function kGambarTagih(){
+  kChips('chipTagih', kBrandT, 't');
+  var a = ((KON && KON.tagih) || []).filter(function(x){ return !kBrandT || x.brand === kBrandT; })
+    .sort(function(p, q){ return String(kJatuh(p) || '9').localeCompare(String(kJatuh(q) || '9')); });
+  var buka = a.filter(function(x){ return !x.selesai; });
+  var h = kKel('Harus ditagih', buka.filter(function(x){ var d = kHari(kJatuh(x)); return kLewat(x) || d === 0; })) +
+    kKel('Tanpa tenggat', buka.filter(function(x){ return !kJatuh(x); })) +
+    kKel('Belum jatuh tempo', buka.filter(function(x){ var d = kHari(kJatuh(x)); return d !== null && d > 0; })) +
+    kKel('Selesai', a.filter(function(x){ return x.selesai; }).slice(-20).reverse());
+  $('lsTagih').innerHTML = h || '<div class="kotak"><p class="kosong">Belum ada tagihan.</p></div>';
+}
 
 function kGantiTab(k){
   kTab = k;
@@ -669,6 +760,7 @@ function kGantiTab(k){
   $('pKontrol').hidden = k !== 'kontrol';
   $('pMeeting').hidden = k !== 'meeting';
   $('pIde').hidden     = k !== 'ide';
+  $('pTagih').hidden   = k !== 'tagih';
   if(k !== 'kontrol' && !KON) kMuat();
 }
 
@@ -686,13 +778,14 @@ function kPilih(n, l, arr, v){
 }
 function kLaci(kind, id){
   if(!KON) return;
-  var daftar = kind === 'm' ? (KON.meeting||[]) : (KON.ide||[]);
+  var daftar = kind === 'm' ? (KON.meeting||[]) : kind === 't' ? (KON.tagih||[]) : (KON.ide||[]);
   var x = {}, i;
   for(i=0;i<daftar.length;i++) if(daftar[i].id === id){ x = daftar[i]; break; }
   kEdit = { kind: kind, id: x.id || '' };
   var br = KON.brandList || [];
-  var brandAwal = x.brand || (kind === 'm' ? kBrandM : kBrandI) || br[0];
-  $('jl').textContent = (x.id ? 'Ubah ' : '') + (kind === 'm' ? 'Notulen' : 'Ide') + (x.id ? '' : ' baru');
+  var brandAwal = x.brand || (kind === 'm' ? kBrandM : kind === 't' ? kBrandT : kBrandI) || br[0];
+  var nama = kind === 'm' ? 'Notulen' : kind === 't' ? 'Tagihan' : 'Ide';
+  $('jl').textContent = (x.id ? 'Ubah ' : '') + nama + (x.id ? '' : ' baru');
   $('fHapus').hidden = !x.id;
 
   var h = kPilih('brand', 'Brand', br, brandAwal);
@@ -711,6 +804,14 @@ function kLaci(kind, id){
         kIsi('p'+i, 'PIC', 'text', it.pic) + kIsi('d'+i, 'Tenggat', 'date', it.tenggat) + '</div>';
     }
     h += '</div>';
+  }else if(kind === 't'){
+    h += kIsi('kerja', 'Pekerjaan', 'text', x.kerja) +
+      kIsi('agenda', 'Bagian dari agenda', 'text', x.agenda) +
+      kIsi('pic', 'PIC (satu nama)', 'text', x.pic) +
+      '<div class="fdua">' + kIsi('tenggat', 'Tenggat', 'date', x.tenggat) +
+      kIsi('janji', 'Janji tanggal baru', 'date', x.janji) + '</div>' +
+      '<p class="ket" style="margin:-6px 0 0">Kalau janji tanggal diisi, itu yang dipakai sebagai jatuh tempo. Tenggat aslinya tetap tersimpan.</p>' +
+      kIsi('catatan', 'Hambatan atau catatan', 'area', x.catatan);
   }else{
     h += kIsi('ide', 'Ide', 'text', x.ide) +
       kPilih('status', 'Status', KON.ideStatus || [], x.status) +
@@ -738,6 +839,24 @@ function kKirim(badan, sesudah){
     .then(function(){ $('fSimpan').disabled = false; $('fSimpan').textContent = 'Simpan'; });
 }
 
+function kSalin(id){
+  var a = ((KON && KON.tagih) || []).filter(function(x){ return x.id === id; });
+  if(!a.length) return;
+  var teks = kPesanTagih(a[0]);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(teks)
+      .then(function(){ kToast('Pesan disalin. Tinggal tempel di WhatsApp.'); })
+      .catch(function(){ kToast('Browser menolak menyalin. Coba dari tab ini.'); });
+  }else{
+    kToast('Browser ini tidak mendukung salin otomatis.');
+  }
+}
+function kAksi(aksi, id){
+  if(aksi === 'beres' && !confirm('Tandai pekerjaan ini selesai?')) return;
+  kKirim({ type:'aksiTagih', aksi:aksi, id:id },
+    aksi === 'tagih' ? 'Dicatat sudah ditagih.' : aksi === 'beres' ? 'Ditandai selesai.' : 'Dibuka lagi.');
+}
+
 $('tabbar').addEventListener('click', function(e){
   var b = e.target.closest ? e.target.closest('button[data-k]') : null;
   if(b) kGantiTab(b.dataset.k);
@@ -747,18 +866,24 @@ document.addEventListener('click', function(e){
   if(!t) return;
   if(t.dataset.set){
     if(t.dataset.set === 'm'){ kBrandM = t.dataset.br; kGambarMeet(); }
+    else if(t.dataset.set === 't'){ kBrandT = t.dataset.br; kGambarTagih(); }
     else { kBrandI = t.dataset.br; kGambarIde(); }
     return;
   }
   if(t.dataset.ubah) kLaci(t.dataset.ubah, t.dataset.id);
   else if(t.id === 'addMeet') kLaci('m', '');
   else if(t.id === 'addIde')  kLaci('i', '');
+  else if(t.id === 'addTagih') kLaci('t', '');
+  else if(t.dataset.salin)    kSalin(t.dataset.salin);
+  else if(t.dataset.aksi)     kAksi(t.dataset.aksi, t.dataset.id);
   else if(t.id === 'fTutup')  $('laci').close();
 });
 $('fHapus').addEventListener('click', function(){
   if(!kEdit || !kEdit.id) return;
-  if(!confirm('Hapus ' + (kEdit.kind === 'm' ? 'notulen' : 'ide') + ' ini? Tidak bisa dibatalkan.')) return;
-  kKirim({ type: kEdit.kind === 'm' ? 'hapusMeeting' : 'hapusIde', id: kEdit.id }, 'Terhapus.');
+  var nm = kEdit.kind === 'm' ? 'notulen' : kEdit.kind === 't' ? 'tagihan' : 'ide';
+  if(!confirm('Hapus ' + nm + ' ini? Tidak bisa dibatalkan.')) return;
+  var tp = kEdit.kind === 'm' ? 'hapusMeeting' : kEdit.kind === 't' ? 'hapusTagih' : 'hapusIde';
+  kKirim({ type: tp, id: kEdit.id }, 'Terhapus.');
 });
 $('fm').addEventListener('submit', function(e){
   e.preventDefault();
@@ -770,6 +895,10 @@ $('fm').addEventListener('submit', function(e){
     for(i=0;i<4;i++) if(v['k'+i]) tind.push({ kerja:v['k'+i], pic:v['p'+i], tenggat:v['d'+i] });
     badan = { type:'simpanMeeting', id:kEdit.id, brand:v.brand, tanggal:v.tanggal, judul:v.judul,
               peserta:v.peserta, keputusan:v.keputusan, bantuan:v.bantuan, tindakan:tind };
+  }else if(kEdit.kind === 't'){
+    if(!v.kerja){ kToast('Pekerjaannya masih kosong.'); return; }
+    badan = { type:'simpanTagih', id:kEdit.id, brand:v.brand, kerja:v.kerja, agenda:v.agenda,
+              pic:v.pic, tenggat:v.tenggat, janji:v.janji, catatan:v.catatan };
   }else{
     if(!v.ide){ kToast('Idenya masih kosong.'); return; }
     badan = { type:'simpanIde', id:kEdit.id, brand:v.brand, ide:v.ide, status:v.status, catatan:v.catatan };
