@@ -196,6 +196,26 @@
     </div>
     <div class="pesan" id="pesan"></div>
   </div>
+
+  <div class="kotak" id="kotakSP">
+    <div class="ktitle">Kode Sales Pipeline</div>
+    <p class="ket" id="ketSP">Sales Pipeline punya backend sendiri yang hanya mau membuat token dari
+      kode akses. Titipkan kode tiap brand di sini, dan orang brand itu tidak perlu mengetiknya lagi
+      sesudah masuk di hub. Kode utama tidak pernah dititipkan: yang tidak terikat satu brand tetap
+      mengetik sendiri.</p>
+    <div class="dua">
+      <div class="baris"><label for="spBrand">Brand</label>
+        <select id="spBrand"></select></div>
+      <div class="baris"><label for="spKode">Kode akses brand itu</label>
+        <input id="spKode" type="text" autocomplete="off" placeholder="kosongkan untuk menghapus titipan">
+        <span class="bantu" id="bantuSP"></span></div>
+    </div>
+    <div style="margin-top:6px">
+      <button class="kbtn utama" id="btnSP" type="button">Titipkan</button>
+      <button class="kbtn bahaya" id="btnSPHapus" type="button">Hapus titipan</button>
+    </div>
+    <div class="pesan" id="pesanSP"></div>
+  </div>
 </div>
 
 <div id="toast" role="status" hidden></div>
@@ -259,6 +279,7 @@ function muat(){
       DATA.peran = j.peranPilihan || [];
       DATA.hub   = j.hubPilihan || [];
       DATA.brand = j.brandPilihan || [];
+      DATA.spKode = j.spKode || {};
       DATA.aku   = j.akuEmail || '';
       DATA.usnMin = j.usnMin || 3;
       DATA.sandiMin = j.sandiMin || 8;
@@ -282,6 +303,8 @@ function isiPilihan(){
   $('fHub').innerHTML    = opsi(DATA.hub);
   $('fPeran').innerHTML  = '<option value="">Semua peran</option>' + opsi(DATA.peran);
   $('dBrand').innerHTML  = opsi(DATA.brand);
+  $('spBrand').innerHTML = opsi(DATA.brand);
+  gambarSP();
   $('bantuUsn').textContent = 'Minimal ' + DATA.usnMin +
     ' huruf kecil, angka, titik, strip, garis bawah. Kosongkan kalau cukup login Google.';
   $('bantuSandi').textContent = 'Minimal ' + DATA.sandiMin +
@@ -445,6 +468,37 @@ function hapus(o){
   });
 }
 
+/* Kode Sales Pipeline. Nilainya tidak pernah dikirim balik oleh server --
+   yang datang cuma ada/tidaknya -- jadi kotak isian selalu mulai kosong.
+   Kode lama memang tidak bisa dilihat lagi; satu-satunya cara mengubah
+   adalah menyetel yang baru, sama seperti di Sales Pipeline sendiri. */
+function gambarSP(){
+  var b = $('spBrand').value;
+  var ada = !!(DATA.spKode && DATA.spKode[b]);
+  $('bantuSP').innerHTML = ada
+    ? '<span class="pil ok">sudah dititipkan</span>'
+    : '<span class="pil ingat">belum ada</span>';
+  $('btnSPHapus').style.display = ada ? '' : 'none';
+}
+
+function simpanSP(kode){
+  var b = $('spBrand').value;
+  if(!b){ pesanSP('Pilih brandnya dulu.'); return; }
+  if(kode && kode.length < 6){ pesanSP('Kode Sales Pipeline minimal 6 karakter.'); return; }
+  $('btnSP').disabled = true; $('btnSPHapus').disabled = true;
+  kirim({ type:'salesKodeSimpan', brand:b, kode:kode }, function(j){
+    $('btnSP').disabled = false; $('btnSPHapus').disabled = false;
+    if(!j || !j.success){ pesanSP((j && j.error) || 'Gagal menyimpan.'); return; }
+    DATA.spKode = j.spKode || {};
+    $('spKode').value = '';
+    pesanSP('');
+    gambarSP();
+    toast(j.pesan || 'Tersimpan.');
+  });
+}
+
+function pesanSP(t){ var e = $('pesanSP'); e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; }
+
 function muatUlang(){
   var s = sesi(); if(!s) return;
   fetch(AS + '?action=aksesDaftar&sesi=' + encodeURIComponent(s.t) + '&t=' + Date.now())
@@ -461,6 +515,17 @@ $('fAktif').addEventListener('change', gambar);
 $('btnBaru').addEventListener('click', function(){ bukaPanel(null); });
 $('btnBatal').addEventListener('click', function(){ $('panel').hidden = true; });
 $('btnSimpan').addEventListener('click', simpan);
+$('spBrand').addEventListener('change', function(){ $('spKode').value = ''; pesanSP(''); gambarSP(); });
+$('btnSP').addEventListener('click', function(){
+  var k = $('spKode').value;
+  if(!k){ pesanSP('Isi kodenya dulu. Untuk menghapus titipan, pakai tombol Hapus titipan.'); return; }
+  simpanSP(k);
+});
+$('btnSPHapus').addEventListener('click', function(){
+  var b = $('spBrand').value;
+  if(!confirm('Hapus titipan kode untuk ' + b + '?\n\nOrang brand itu akan diminta kode akses lagi di Sales Pipeline.')) return;
+  simpanSP('');
+});
 $('btnKeluar').addEventListener('click', function(){
   try{ localStorage.removeItem('nrnSesi'); }catch(_){}
   location.href = HUB;
