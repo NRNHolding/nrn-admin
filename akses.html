@@ -230,7 +230,7 @@ function keGerbang(teks){
 }
 
 var DATA = { orang: [], peran: [], hub: [], brand: [], aku: '', usnMin: 3, sandiMin: 8 };
-var UBAH = null;   // email baris yang sedang diubah; null = tambah baru
+var UBAH = null;   // baris yang sedang diubah (objek orang); null = tambah baru
 
 /* ── Memuat daftar ───────────────────────────────────────────────
    Penjaganya di server (aksesBod_). Pemeriksaan peran di sini cuma
@@ -318,7 +318,9 @@ function gambar(){
       '<td><b>' + esc(o.nama || '\u2014') + '</b>' +
         (akuSendiri ? '<span class="aku">ini kamu</span>' : '') +
         (o.jabatan ? '<span class="aku">' + esc(o.jabatan) + '</span>' : '') + '</td>' +
-      '<td>' + esc(o.email || '\u2014') + '</td>' +
+      '<td>' + (o.email ? esc(o.email)
+         : '<span class="pil ingat" title="Bisa masuk pakai username+password, tapi tidak bisa ' +
+           'mengganti password sendiri di halaman Akun -- halaman itu mengenali orang lewat email.">tanpa email</span>') + '</td>' +
       '<td>' + esc(o.peran || '\u2014') + '</td>' +
       '<td>' + esc(o.brand || '\u2014') + '</td>' +
       '<td>' + esc(o.hub || '\u2014') + '</td>' +
@@ -328,21 +330,30 @@ function gambar(){
          : '<span class="pil ingat">belum ada</span>') + '</td>' +
       '<td>' + (o.aktif ? '<span class="pil">Ya</span>' : '<span class="pil mati">Tidak</span>') + '</td>' +
       '<td class="aksi">' +
-        '<button class="kbtn" type="button" data-ubah="' + esc(o.email) + '">Ubah</button>' +
-        '<button class="kbtn" type="button" data-sandi="' + esc(o.email) + '">Password</button>' +
-        '<button class="kbtn bahaya" type="button" data-hapus="' + esc(o.email) + '">Hapus</button>' +
+        '<button class="kbtn" type="button" data-aksi="ubah" data-baris="' + o.baris + '">Ubah</button>' +
+        '<button class="kbtn" type="button" data-aksi="sandi" data-baris="' + o.baris + '">Password</button>' +
+        '<button class="kbtn bahaya" type="button" data-aksi="hapus" data-baris="' + o.baris + '">Hapus</button>' +
       '</td></tr>';
   }).join('');
 }
 
-function cariOrang(email){
-  for(var i = 0; i < DATA.orang.length; i++){ if(DATA.orang[i].email === email) return DATA.orang[i]; }
+/* Ditunjuk lewat NOMOR baris, bukan email: sheet Akses boleh memuat baris
+   tanpa email sama sekali (orang yang masuk pakai username+password saja).
+   Versi pertama halaman ini menandai tombol dengan emailnya, jadi di baris
+   seperti itu penandanya kosong, pencariannya gagal, dan penanganya diam
+   saja -- tombolnya dapat fokus tapi tidak terjadi apa pun. */
+function cariBaris(n){
+  n = Number(n);
+  for(var i = 0; i < DATA.orang.length; i++){ if(DATA.orang[i].baris === n) return DATA.orang[i]; }
   return null;
 }
+/* Acuan ikut dikirim supaya server bisa menolak kalau daftarnya sudah
+   bergeser: menulis ke nomor baris yang basi berarti mengubah ORANG LAIN. */
+function acuan(o){ return { baris:o.baris, emailAcuan:o.email, usnAcuan:o.usn }; }
 
 function bukaPanel(o){
-  UBAH = o ? o.email : null;
-  $('panelJudul').textContent = o ? ('Ubah: ' + (o.nama || o.email)) : 'Tambah orang';
+  UBAH = o || null;
+  $('panelJudul').textContent = o ? ('Ubah: ' + (o.nama || o.usn || o.email || 'baris')) : 'Tambah orang';
   $('fEmail').value   = o ? o.email : '';
   $('fNama').value    = o ? o.nama : '';
   $('fJabatan').value = o ? o.jabatan : '';
@@ -378,7 +389,6 @@ function kirim(badan, sesudah){
 function simpan(){
   var badan = {
     type: 'aksesSimpan',
-    emailLama: UBAH || '',
     email: $('fEmail').value.trim(),
     nama: $('fNama').value.trim(),
     jabatan: $('fJabatan').value.trim(),
@@ -389,6 +399,7 @@ function simpan(){
     aktif: $('fAktifP').checked,
     sandiBaru: $('fSandi').value,
   };
+  if(UBAH){ var a = acuan(UBAH); badan.baris = a.baris; badan.emailAcuan = a.emailAcuan; badan.usnAcuan = a.usnAcuan; }
   $('btnSimpan').disabled = true;
   pesan('tunggu', 'Menyimpan\u2026');
   kirim(badan, function(j){
@@ -398,6 +409,7 @@ function simpan(){
       /* Server menolak ganti username tanpa password baru: dia tahu
          password lamanya akan mati, kita tidak. Arahkan ke kolomnya. */
       if(j && j.perluSandi) $('fSandi').focus();
+      if(j && j.basi){ $('panel').hidden = true; muatUlang(); }
       return;
     }
     $('panel').hidden = true;
@@ -407,25 +419,27 @@ function simpan(){
 }
 
 function resetSandi(o){
-  var baru = prompt('Password baru untuk ' + (o.nama || o.email) +
+  var baru = prompt('Password baru untuk ' + (o.nama || o.usn || o.email || 'baris ini') +
     '\n\nMinimal ' + DATA.sandiMin + ' huruf. Langsung dikunci di server.' +
     (o.usn ? '' : '\n\nCATATAN: orang ini belum punya username, jadi password belum bisa dipakai.'));
   if(baru === null) return;
   baru = String(baru);
   if(baru.length < DATA.sandiMin){ toast('Password minimal ' + DATA.sandiMin + ' huruf.'); return; }
-  kirim({ type:'aksesSandi', email:o.email, sandiBaru:baru }, function(j){
-    if(!j || !j.success){ toast((j && j.error) || 'Gagal menyetel password.'); return; }
+  var b = acuan(o); b.type = 'aksesSandi'; b.sandiBaru = baru;
+  kirim(b, function(j){
+    if(!j || !j.success){ toast((j && j.error) || 'Gagal menyetel password.'); if(j && j.basi) muatUlang(); return; }
     toast(j.pesan || 'Password disetel.');
     muatUlang();
   });
 }
 
 function hapus(o){
-  if(!confirm('Hapus baris akses ' + (o.nama || o.email) + '?\n\n' +
+  if(!confirm('Hapus baris akses ' + (o.nama || o.usn || o.email || 'ini') + '?\n\n' +
      'Barisnya hilang dari sheet dan tidak bisa dikembalikan. Kalau cuma mau menutup ' +
      'aksesnya, pakai Ubah lalu hilangkan centang Aktif \u2014 itu bisa dibalik.')) return;
-  kirim({ type:'aksesHapus', email:o.email }, function(j){
-    if(!j || !j.success){ toast((j && j.error) || 'Gagal menghapus.'); return; }
+  var b = acuan(o); b.type = 'aksesHapus';
+  kirim(b, function(j){
+    if(!j || !j.success){ toast((j && j.error) || 'Gagal menghapus.'); if(j && j.basi) muatUlang(); return; }
     toast(j.pesan || 'Baris dihapus.');
     muatUlang();
   });
@@ -454,11 +468,16 @@ $('btnKeluar').addEventListener('click', function(){
 $('tbody').addEventListener('click', function(e){
   var t = e.target;
   if(!t || t.tagName !== 'BUTTON') return;
-  var o = cariOrang(t.dataset.ubah || t.dataset.sandi || t.dataset.hapus);
-  if(!o) return;
-  if(t.dataset.ubah !== undefined)  bukaPanel(o);
-  else if(t.dataset.sandi !== undefined) resetSandi(o);
-  else if(t.dataset.hapus !== undefined) hapus(o);
+  var aksi = t.dataset.aksi;
+  if(!aksi) return;
+  var o = cariBaris(t.dataset.baris);
+  /* Dulu di sini cuma `return`. Kalau barisnya tidak ketemu, tombolnya
+     terlihat dapat fokus tapi tidak terjadi apa-apa, dan tidak ada cara
+     menebak kenapa. Sekarang selalu ada kabar. */
+  if(!o){ toast('Baris itu tidak ada lagi di daftar. Memuat ulang\u2026'); muatUlang(); return; }
+  if(aksi === 'ubah') bukaPanel(o);
+  else if(aksi === 'sandi') resetSandi(o);
+  else if(aksi === 'hapus') hapus(o);
 });
 
 muat();
