@@ -191,7 +191,33 @@ dialog#laci::backdrop{background:rgba(10,20,20,.55)}
 .kak{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .kak .kbtn{padding:0 12px;font-size:15px}
 @media(max-width:700px){.krow{grid-template-columns:minmax(0,1fr)}.fdua{grid-template-columns:1fr}.kak{justify-content:flex-start}}
-</style>
+  /* ===== AJAKAN UPDATE (sama seperti nrn-sales) =====
+     z-index 45: di BAWAH gerbang login dan laci/overlay tiap app, jadi pita ini
+     tidak pernah menutupi layar masuk, tapi tetap di atas isi halaman biasa. */
+  #versiBar{position:fixed;inset:0 0 auto 0;z-index:45;background:#F6C344;color:#2A2206;display:flex;gap:10px;
+    align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;font-size:14px;font-weight:600;
+    box-shadow:0 1px 0 rgba(0,0,0,.14)}
+  #versiBar button{border:0;border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;background:#2A2206;color:#F6C344}
+  #versiBar button.sekunder{background:rgba(42,34,6,.12);color:#2A2206}
+  #versiBar button[disabled]{opacity:.6;cursor:default}
+  #versiBar .vg{flex-basis:100%;text-align:center;font-weight:500;color:#5C4B07}
+  body.versiAda{padding-top:var(--vb,0px)}
+  /* nrn-hub bertema gelap (--card gelap, --text terang); app NRN lainnya terang
+     (--white, --text gelap). Dulu latarnya langsung jatuh ke putih, jadi di hub
+     teks terang menimpa latar putih dan nyaris tak terbaca. */
+  #versiCat{margin:auto;border:0;border-radius:18px;padding:20px;width:min(520px,calc(100vw - 24px));max-height:80vh;
+    overflow:auto;background:var(--card,var(--white,#fff));color:var(--text,#1d1d1b)}
+  #versiCat::backdrop{background:rgba(0,0,0,.45)}
+  #versiCat .vA{display:flex;align-items:center;gap:12px}
+  #versiCat h2{margin:0;flex:1;font-size:20px}
+  /* Bening dan mewarisi warna teks dialog: satu aturan yang benar di tema
+     terang maupun gelap, tanpa menebak nama variabel tiap app. */
+  #versiCat .vA button{border:1px solid var(--tepi,var(--border,rgba(128,128,128,.45)));background:transparent;
+    color:inherit;border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer}
+  #versiCat h3{margin:16px 0 4px;font-size:13px;color:var(--muted,#6b675e);font-weight:700}
+  #versiCat ul{margin:4px 0 0;padding-left:18px;line-height:1.55}
+  #versiBar .lnk,.lnk{border:0;background:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
+  </style>
 </head>
 <body class="memuat">
 
@@ -1145,6 +1171,151 @@ $('fm').addEventListener('submit', function(e){
     var row=th.parentNode, idx=Array.prototype.indexOf.call(row.children, th);
     try{ sortTable(table, idx, th); }catch(err){}
   }, false);
+})();
+</script>
+<script>
+/* ================= VERSI & AJAKAN UPDATE =================
+   Sama persis dengan nrn-sales. Sengaja berdiri sendiri -- tidak memakai $,
+   esc, atau apa pun milik app ini -- supaya blok yang sama bisa ditempel apa
+   adanya ke semua app, termasuk yang tidak punya helper itu.
+
+   Versi dicap di dalam berkas ini; versi.txt di sebelahnya ditanya tanpa cache.
+   Kalau ada yang lebih baru, muncul pita yang TIDAK BISA ditutup -- user:
+   "tombol update app kalau bisa yang keliatan bgt ya posisinya".
+
+   Yang sedang jalan tetap dipakai sampai tombolnya dipencet. Halaman tidak
+   pernah memuat ulang sendiri: isian yang sedang diketik akan hilang kalau
+   halaman ditukar di tengah jalan.
+
+   JANGAN ganti cap versi dengan tangan. Jalankan terbitkan.py tiap kali
+   index.html berubah -- itu yang menjaga cap, versi.txt, dan catatan.txt
+   tetap sama. */
+(function () {
+  const VERSI = "20261224-163740";
+  let _vBaru = "", _vUnduh = 0, _vGagal = "", _vInfo = "", _vCat = null;
+
+  const vQ = (s) => document.querySelector(s);
+  const vEsc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function versiTeks(v) {
+    const m = /^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(String(v || ""));
+    return m ? m[3] + "/" + m[2] + "/" + m[1] + " " + m[4] + "." + m[5] : String(v || "");
+  }
+  // Hanya cap waktu yang sah dan benar-benar lebih baru. Tanpa penjagaan ini,
+  // versi.txt yang kosong atau salah bentuk memunculkan ajakan update selamanya.
+  function versiSet(t) {
+    t = String(t || "").trim();
+    _vBaru = (VERSI !== "-" && /^\d{8}-\d{6}$/.test(t) && t > VERSI) ? t : "";
+  }
+
+  // Baris "Versi ... . Periksa pembaruan". App ini belum punya tempatnya, jadi
+  // diam saja -- tinggal sediakan elemen ber-id sVersi kalau nanti mau dipasang.
+  function versiBaris() {
+    const el = vQ("#sVersi"); if (!el) return;
+    el.innerHTML = "Versi " + vEsc(versiTeks(VERSI)) +
+      ' \u00b7 <button class="lnk" type="button" id="versiCekBtn">' +
+      (_vBaru ? "Lihat update" : "Periksa pembaruan") + "</button>" +
+      (_vInfo ? " " + vEsc(_vInfo) : "");
+    const b = vQ("#versiCekBtn");
+    if (b) b.addEventListener("click", () => { _vBaru ? versiCatBuka() : versiCek(true); });
+  }
+
+  function versiPita() {
+    let bar = document.getElementById("versiBar");
+    if (!_vBaru) {
+      if (bar) bar.remove();
+      document.body.classList.remove("versiAda");
+      document.body.style.removeProperty("--vb");
+      return;
+    }
+    if (!bar) { bar = document.createElement("div"); bar.id = "versiBar"; document.body.appendChild(bar); }
+    bar.innerHTML =
+      "<span>Versi baru tersedia (" + vEsc(versiTeks(_vBaru)) + ").</span>" +
+      '<button class="sekunder" type="button" id="vLihat">Yang baru</button>' +
+      '<button type="button" id="vPasang"' + (_vUnduh ? " disabled" : "") + ">" +
+      (_vUnduh ? "Memasang\u2026" : "Update app") + "</button>" +
+      (_vGagal ? '<span class="vg">' + vEsc(_vGagal) + "</span>" : "");
+    vQ("#vLihat").addEventListener("click", versiCatBuka);
+    vQ("#vPasang").addEventListener("click", versiUpdate);
+    document.body.classList.add("versiAda");
+    document.body.style.setProperty("--vb", bar.offsetHeight + "px");
+  }
+
+  async function versiCek(manual) {
+    if (VERSI === "-") return;
+    if (manual) { _vInfo = "Memeriksa\u2026"; versiBaris(); }
+    try {
+      const r = await fetch("versi.txt?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      versiSet(await r.text());
+      // Pemeriksaan yang berjalan sendiri (saat tab dilihat lagi) juga harus
+      // menghapus pesan lamanya, supaya "Sudah versi terbaru." tidak terbaca
+      // di sebelah ajakan update yang baru muncul.
+      if (_vBaru) _vInfo = "";
+      if (manual) _vInfo = _vBaru ? "" : "Sudah versi terbaru.";
+      versiPita(); versiBaris();
+    } catch (e) {
+      if (manual) { _vInfo = "Tidak bisa memeriksa. Cek internet."; versiBaris(); }
+    }
+  }
+
+  async function versiUpdate() {
+    if (_vUnduh) return;
+    _vUnduh = 1; _vGagal = ""; versiPita();
+    try {
+      const r = await fetch("./?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      const t = await r.text();
+      const m = /const VERSI = "([^"]+)";/.exec(t);
+      // GitHub Pages sempat menyajikan halaman lama atau separuh terbit beberapa
+      // puluh detik sesudah versi.txt berganti. Memuat ulang di saat itu menukar
+      // versi yang sehat dengan yang belum siap, dan user tidak punya jalan balik.
+      if (!m || !(m[1] > VERSI) || !/<\/html>\s*$/.test(t)) {
+        _vUnduh = 0;
+        _vGagal = "Versi barunya belum siap. Coba lagi satu-dua menit lagi \u2014 yang sekarang tetap jalan.";
+        versiPita(); return;
+      }
+      const u = new URL(location.href);
+      u.searchParams.set("v", String(Date.now()));
+      location.replace(u.toString());
+    } catch (e) {
+      _vUnduh = 0;
+      _vGagal = "Gagal mengambil versi baru. Cek internet lalu coba lagi \u2014 yang sekarang tetap jalan.";
+      versiPita();
+    }
+  }
+
+  async function versiCatMuat() {
+    if (_vCat) return;
+    // catatan.txt, bukan .json: repo situs ini menolak berkas .json.
+    try {
+      const r = await fetch("catatan.txt?t=" + Date.now(), { cache: "no-store" });
+      const d = await r.json();
+      _vCat = Array.isArray(d) ? d.filter((x) => x && x.v && Array.isArray(x.isi)) : [];
+    } catch (e) { _vCat = []; }
+  }
+
+  async function versiCatBuka() {
+    await versiCatMuat();
+    let d = document.getElementById("versiCat"); if (d) d.remove();
+    d = document.createElement("dialog"); d.id = "versiCat";
+    const baru = (_vCat || []).filter((x) => x.v > VERSI);
+    const L = baru.length ? baru : (_vCat || []).slice(0, 1);
+    d.innerHTML =
+      '<div class="vA"><h2>Yang baru</h2><button type="button" data-tutup>Tutup</button></div>' +
+      (L.length
+        ? L.map((x) => "<h3>" + vEsc(versiTeks(x.v)) + "</h3><ul>" +
+            x.isi.map((s) => "<li>" + vEsc(String(s)) + "</li>").join("") + "</ul>").join("")
+        : "<p>Catatan perubahannya belum bisa dibaca. Updatenya tetap bisa dipasang.</p>");
+    document.body.appendChild(d);
+    d.querySelector("[data-tutup]").addEventListener("click", () => d.close());
+    d.addEventListener("close", () => d.remove());
+    d.showModal();
+  }
+
+  versiCek();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) versiCek(); });
 })();
 </script>
 </body>
