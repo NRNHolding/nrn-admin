@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kelola Akses &mdash; NRN Admin</title>
+<style>
+ :root{
+  --green:#0d3a3d;--green2:#124c50;--green4:#2f6b45;--green-bg:#dff0e4;
+  --gold:#0f5f63;--gold-bg:#dcedec;
+  --cream:#f1f1ee;--cream2:#e3e3dd;--cream3:#d8d8d1;--white:#fff;
+  --red:#b23b2e;--red-bg:#fbe7e3;--amber:#8a6410;--amber-bg:#fbf1da;
+  --text:#15171a;--text2:#585d63;--text3:#8c9199;
+  --radius:8px;--shadow:0 1px 2px rgba(16,20,24,.05),0 6px 20px rgba(16,20,24,.06);
+ }
+ *{box-sizing:border-box;margin:0;padding:0}
+ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+      background:var(--cream);color:var(--text);line-height:1.45;padding-bottom:60px}
+ body.memuat .siap{display:none}
+
+ .header{background:var(--green);color:#fff;padding:18px 0 0}
+ .header-in{max-width:1180px;margin:0 auto;padding:0 20px}
+ .htop{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+ .eyebrow{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.65}
+ h1{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:3px}
+ h1 em{font-style:normal;color:#7fd3d7}
+ .hkanan{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ .who{font-size:12px;text-align:right;line-height:1.3}
+ .who span{display:block;opacity:.6;font-size:11px}
+ .hbtn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;
+       border-radius:999px;padding:7px 13px;font-size:12px;cursor:pointer;font-family:inherit;
+       text-decoration:none;display:inline-block;min-height:34px;line-height:19px}
+ .hbtn:hover{background:rgba(255,255,255,.18)}
+ .subjudul{max-width:1180px;margin:0 auto;padding:12px 20px 18px;font-size:12.5px;opacity:.72;line-height:1.55}
+
+ .wrap{max-width:1180px;margin:0 auto;padding:22px 20px}
+ .kotak{background:var(--white);border:1px solid var(--cream2);border-radius:12px;
+        padding:16px 16px 18px;box-shadow:var(--shadow)}
+ .kotak+.kotak{margin-top:14px}
+ .ktitle{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;
+         color:var(--text2);margin-bottom:12px}
+
+ .tsaring{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+ .tsaring input[type=search],.tsaring select{min-height:36px;padding:0 10px;border-radius:8px;
+   border:1px solid var(--cream2);background:var(--white);color:inherit;font-family:inherit;font-size:16px}
+ .tsaring input[type=search]{flex:1 1 210px;min-width:0}
+ .ket{font-size:12px;color:var(--text3)}
+
+ .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+ th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--cream2);vertical-align:middle}
+ th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);
+    font-weight:600;white-space:nowrap}
+ tbody tr:hover{background:var(--cream)}
+ td.aksi{white-space:nowrap;text-align:right}
+
+ .pil{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;
+      background:var(--gold-bg);color:var(--gold);font-weight:600;white-space:nowrap}
+ .pil.mati{background:var(--red-bg);color:var(--red)}
+ .pil.ingat{background:var(--amber-bg);color:var(--amber)}
+ .pil.ok{background:var(--green-bg);color:var(--green4)}
+ .aku{font-size:10px;color:var(--text3);display:block}
+
+ .kbtn{background:var(--white);border:1px solid var(--cream2);border-radius:999px;
+       padding:0 12px;min-height:32px;font-size:12px;cursor:pointer;font-family:inherit;color:inherit}
+ .kbtn:hover{border-color:var(--gold)}
+ .kbtn.utama{background:var(--green);border-color:var(--green);color:#fff}
+ .kbtn.bahaya{color:var(--red);border-color:var(--red-bg)}
+ .kbtn.bahaya:hover{border-color:var(--red)}
+ .kbtn:disabled{opacity:.5;cursor:default}
+ .kbtn+.kbtn{margin-left:5px}
+
+ .baris{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+ .baris label{font-size:12px;color:var(--text2)}
+ /* 16px bukan selera: di bawah itu iOS memperbesar halaman sendiri begitu
+    kolomnya disentuh, dan formnya meloncat. */
+ .baris input,.baris select{width:100%;font-size:16px;padding:10px 12px;background:var(--white);
+   border:1px solid var(--cream2);border-radius:8px;color:inherit;font-family:inherit}
+ .baris input:focus,.baris select:focus{outline:none;border-color:var(--gold)}
+ .bantu{font-size:11.5px;color:var(--text3);line-height:1.5}
+ .dua{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+ @media(max-width:620px){ .dua{grid-template-columns:1fr} }
+
+ .pesan{margin-top:10px;font-size:12.5px;line-height:1.5;display:none}
+ .pesan.salah{color:var(--red);display:block}
+ .pesan.tunggu{color:var(--text3);display:block}
+ .pesan.benar{color:var(--green4);display:block}
+
+ #panel[hidden]{display:none}
+ #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9;
+   background:var(--green);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;
+   box-shadow:var(--shadow);max-width:90vw}
+
+ #gate{position:fixed;inset:0;background:var(--cream);z-index:20;display:flex;
+       align-items:center;justify-content:center;padding:20px}
+ .gcard{background:var(--white);border:1px solid var(--cream2);border-radius:14px;
+        padding:28px 24px;max-width:420px;text-align:center;box-shadow:var(--shadow)}
+ .gcard h2{font-size:19px;margin:6px 0 10px}
+ .gcard p{font-size:13.5px;color:var(--text2);line-height:1.6}
+ .gbtn{display:inline-block;margin-top:16px;background:var(--green);color:#fff;
+       text-decoration:none;padding:10px 18px;border-radius:999px;font-size:13px}
+ .eb{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text3)}
+
+ /* Sentuh: blok ini WAJIB paling akhir supaya menimpa aturan di atasnya. */
+ @media (pointer: coarse){
+  .kbtn{min-height:38px;padding:0 14px}
+  .hbtn{min-height:38px}
+  td.aksi .kbtn{margin-bottom:4px}
+ }
+</style>
+</head>
+<body class="memuat">
+
+<div id="gate">
+  <div class="gcard">
+    <div class="eb">NRN Holding &middot; Admin</div>
+    <h2>Kelola Akses</h2>
+    <p id="gpesan">Halaman ini untuk pengelola backend. Masuk lewat halaman login NRN.</p>
+    <a class="gbtn" id="gtaut" href="https://nrnholding.github.io/nrn-hub/">Ke halaman login &rarr;</a>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-in">
+    <div class="htop">
+      <div>
+        <div class="eyebrow">NRN Holding &middot; Controlling</div>
+        <h1>Kelola <em>Akses</em></h1>
+      </div>
+      <div class="hkanan">
+        <div class="who" id="who" hidden><b id="whoNama"></b><span id="whoKet"></span></div>
+        <a class="hbtn" href="./index.html">&larr; Admin</a>
+        <a class="hbtn" href="../nrn-hub/akun.html">Akun</a>
+        <button class="hbtn" id="btnKeluar" type="button" hidden>Keluar</button>
+      </div>
+    </div>
+    <p class="subjudul">Baris di sheet <b>&#128100; Akses</b> &mdash; siapa boleh masuk, sebagai apa, dan ke halaman mana.
+      Password tidak pernah ditampilkan di sini; yang terlihat cuma sudah disetel atau belum.</p>
+  </div>
+</div>
+
+<div class="wrap siap">
+  <div class="kotak">
+    <div class="tsaring">
+      <input id="cari" type="search" placeholder="Cari nama, email, username, atau brand&hellip;" autocomplete="off">
+      <select id="fPeran"><option value="">Semua peran</option></select>
+      <select id="fAktif">
+        <option value="">Aktif &amp; nonaktif</option>
+        <option value="ya">Aktif saja</option>
+        <option value="tidak">Nonaktif saja</option>
+      </select>
+      <button class="kbtn utama" id="btnBaru" type="button">+ Tambah orang</button>
+      <span class="ket" id="ket"></span>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>Nama</th><th>Email</th><th>Peran</th><th>Brand</th><th>Hub Tujuan</th>
+          <th>Username</th><th>Password</th><th>Aktif</th><th></th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="kotak" id="panel" hidden>
+    <div class="ktitle" id="panelJudul">Tambah orang</div>
+    <div class="dua">
+      <div class="baris"><label for="fEmail">Email</label>
+        <input id="fEmail" type="email" autocomplete="off" placeholder="nama@contoh.com"></div>
+      <div class="baris"><label for="fNama">Nama</label>
+        <input id="fNama" type="text" autocomplete="off"></div>
+      <div class="baris"><label for="fJabatan">Jabatan</label>
+        <input id="fJabatan" type="text" autocomplete="off"></div>
+      <div class="baris"><label for="fBrand">Brand</label>
+        <input id="fBrand" type="text" autocomplete="off" list="dBrand" placeholder="boleh beberapa, pisahkan koma">
+        <datalist id="dBrand"></datalist></div>
+      <div class="baris"><label for="fPeranP">Peran</label>
+        <select id="fPeranP"></select></div>
+      <div class="baris"><label for="fHub">Hub Tujuan</label>
+        <select id="fHub"></select></div>
+      <div class="baris"><label for="fUsn">Username</label>
+        <input id="fUsn" type="text" autocomplete="off" placeholder="huruf kecil, tanpa spasi">
+        <span class="bantu" id="bantuUsn"></span></div>
+      <div class="baris"><label for="fSandi">Password baru</label>
+        <input id="fSandi" type="text" autocomplete="off" placeholder="kosongkan kalau tidak diubah">
+        <span class="bantu" id="bantuSandi"></span></div>
+    </div>
+    <div class="baris" style="flex-direction:row;align-items:center;gap:8px">
+      <input id="fAktifP" type="checkbox" style="width:17px;height:17px;accent-color:var(--gold)">
+      <label for="fAktifP" style="font-size:13px;color:inherit">Aktif &mdash; boleh masuk</label>
+    </div>
+    <div style="margin-top:6px">
+      <button class="kbtn utama" id="btnSimpan" type="button">Simpan</button>
+      <button class="kbtn" id="btnBatal" type="button">Batal</button>
+    </div>
+    <div class="pesan" id="pesan"></div>
+  </div>
+</div>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+var AS  = 'https://script.google.com/macros/s/AKfycbyxK1M5xtaXSUO2_J5wbVPsc5QYsEIuIxrFCpFttce-KvSuTV7rkb9NSRxye5cIS2QX/exec';
+var HUB = 'https://nrnholding.github.io/nrn-hub/';
+var $ = function(id){ return document.getElementById(id); };
+
+function sesi(){
+  try{
+    var s = JSON.parse(localStorage.getItem('nrnSesi') || 'null');
+    if(!s || !s.t || !s.x || Number(s.x) < Date.now()) return null;
+    return s;
+  }catch(_){ return null; }
+}
+function esc(v){
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+}
+function toast(t){
+  var e = $('toast'); e.textContent = t; e.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(function(){ e.hidden = true; }, 3400);
+}
+function pesan(kelas, teks){
+  var e = $('pesan'); e.className = 'pesan ' + kelas; e.textContent = teks;
+}
+function keGerbang(teks){
+  $('gpesan').textContent = teks;
+  $('gate').style.display = 'flex';
+}
+
+var DATA = { orang: [], peran: [], hub: [], brand: [], aku: '', usnMin: 3, sandiMin: 8 };
+var UBAH = null;   // email baris yang sedang diubah; null = tambah baru
+
+/* ── Memuat daftar ───────────────────────────────────────────────
+   Penjaganya di server (aksesBod_). Pemeriksaan peran di sini cuma
+   supaya pesannya jelas lebih awal -- bukan pengaman. */
+function muat(){
+  var s = sesi();
+  if(!s){ keGerbang('Kamu belum masuk, atau sesimu sudah habis.'); return; }
+  if(s.peran !== 'BOD'){
+    keGerbang('Halaman ini hanya untuk Peran BOD. Akunmu berperan ' + s.peran + '.');
+    return;
+  }
+  $('whoNama').textContent = s.nama || 'Masuk';
+  $('whoKet').textContent = [s.jabatan, s.peran].filter(Boolean).join(' \u00b7 ');
+  $('who').hidden = false;
+  $('btnKeluar').hidden = false;
+
+  fetch(AS + '?action=aksesDaftar&sesi=' + encodeURIComponent(s.t))
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(!j || !j.success){
+        if(j && j.perluMasuk){ keGerbang('Sesi kamu sudah habis. Masuk lagi, lalu buka halaman ini.'); return; }
+        keGerbang((j && j.error) || 'Daftar akses tidak bisa dibaca.');
+        return;
+      }
+      DATA.orang = j.orang || [];
+      DATA.peran = j.peranPilihan || [];
+      DATA.hub   = j.hubPilihan || [];
+      DATA.brand = j.brandPilihan || [];
+      DATA.aku   = j.akuEmail || '';
+      DATA.usnMin = j.usnMin || 3;
+      DATA.sandiMin = j.sandiMin || 8;
+      isiPilihan();
+      document.body.classList.remove('memuat');
+      $('gate').style.display = 'none';
+      gambar();
+    })
+    .catch(function(e){
+      /* Galat render di dalam .then() juga mendarat di sini dan akan
+         menyamar jadi "server tidak bisa dihubungi". Pesannya dibuat
+         apa adanya supaya tidak menyesatkan. */
+      keGerbang('Tidak bisa memuat: ' + (e && e.message ? e.message : e));
+    });
+}
+
+function isiPilihan(){
+  var opsi = function(arr){ return arr.map(function(v){
+    return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join(''); };
+  $('fPeranP').innerHTML = opsi(DATA.peran);
+  $('fHub').innerHTML    = opsi(DATA.hub);
+  $('fPeran').innerHTML  = '<option value="">Semua peran</option>' + opsi(DATA.peran);
+  $('dBrand').innerHTML  = opsi(DATA.brand);
+  $('bantuUsn').textContent = 'Minimal ' + DATA.usnMin +
+    ' huruf kecil, angka, titik, strip, garis bawah. Kosongkan kalau cukup login Google.';
+  $('bantuSandi').textContent = 'Minimal ' + DATA.sandiMin +
+    ' huruf. Langsung dikunci di server, tidak pernah tersimpan terbaca.';
+}
+
+function saring(){
+  var q = $('cari').value.trim().toLowerCase();
+  var p = $('fPeran').value, a = $('fAktif').value;
+  return DATA.orang.filter(function(o){
+    if(p && o.peran !== p) return false;
+    if(a === 'ya' && !o.aktif) return false;
+    if(a === 'tidak' && o.aktif) return false;
+    if(!q) return true;
+    return [o.nama,o.email,o.usn,o.brand,o.jabatan,o.hub].join(' ').toLowerCase().indexOf(q) >= 0;
+  });
+}
+
+function gambar(){
+  var lolos = saring();
+  $('ket').textContent = lolos.length === DATA.orang.length
+    ? DATA.orang.length + ' orang'
+    : lolos.length + ' dari ' + DATA.orang.length + ' orang';
+
+  if(!lolos.length){
+    $('tbody').innerHTML = '<tr><td colspan="9" style="text-align:center;padding:22px;color:var(--text3)">' +
+      (DATA.orang.length ? 'Tidak ada yang cocok dengan saringan ini.' : 'Belum ada baris akses.') + '</td></tr>';
+    return;
+  }
+
+  $('tbody').innerHTML = lolos.map(function(o){
+    var akuSendiri = o.email && o.email === DATA.aku;
+    return '<tr>' +
+      '<td><b>' + esc(o.nama || '\u2014') + '</b>' +
+        (akuSendiri ? '<span class="aku">ini kamu</span>' : '') +
+        (o.jabatan ? '<span class="aku">' + esc(o.jabatan) + '</span>' : '') + '</td>' +
+      '<td>' + esc(o.email || '\u2014') + '</td>' +
+      '<td>' + esc(o.peran || '\u2014') + '</td>' +
+      '<td>' + esc(o.brand || '\u2014') + '</td>' +
+      '<td>' + esc(o.hub || '\u2014') + '</td>' +
+      '<td>' + (o.usn ? esc(o.usn) : '<span class="ket">\u2014</span>') + '</td>' +
+      '<td>' + (o.punyaSandi
+         ? '<span class="pil ok">sudah disetel</span>'
+         : '<span class="pil ingat">belum ada</span>') + '</td>' +
+      '<td>' + (o.aktif ? '<span class="pil">Ya</span>' : '<span class="pil mati">Tidak</span>') + '</td>' +
+      '<td class="aksi">' +
+        '<button class="kbtn" type="button" data-ubah="' + esc(o.email) + '">Ubah</button>' +
+        '<button class="kbtn" type="button" data-sandi="' + esc(o.email) + '">Password</button>' +
+        '<button class="kbtn bahaya" type="button" data-hapus="' + esc(o.email) + '">Hapus</button>' +
+      '</td></tr>';
+  }).join('');
+}
+
+function cariOrang(email){
+  for(var i = 0; i < DATA.orang.length; i++){ if(DATA.orang[i].email === email) return DATA.orang[i]; }
+  return null;
+}
+
+function bukaPanel(o){
+  UBAH = o ? o.email : null;
+  $('panelJudul').textContent = o ? ('Ubah: ' + (o.nama || o.email)) : 'Tambah orang';
+  $('fEmail').value   = o ? o.email : '';
+  $('fNama').value    = o ? o.nama : '';
+  $('fJabatan').value = o ? o.jabatan : '';
+  $('fBrand').value   = o ? o.brand : '';
+  /* Bawaan untuk orang BARU sengaja yang paling tidak berwenang, bukan
+     item pertama daftar -- item pertama AKSES_PERAN kebetulan 'BOD', jadi
+     satu klik Simpan yang terburu-buru akan membuat BOD baru lengkap
+     dengan kuasa mengunci orang lain. Hub 'hub' artinya berhenti di
+     katalog, bukan langsung masuk dashboard. */
+  $('fPeranP').value  = o ? o.peran : (DATA.peran.indexOf('Brand') >= 0 ? 'Brand' : DATA.peran[DATA.peran.length - 1] || '');
+  $('fHub').value     = o ? o.hub : (DATA.hub.indexOf('hub') >= 0 ? 'hub' : DATA.hub[DATA.hub.length - 1] || '');
+  $('fUsn').value     = o ? o.usn : '';
+  $('fSandi').value   = '';
+  $('fAktifP').checked = o ? !!o.aktif : true;
+  pesan('', '');
+  $('panel').hidden = false;
+  $('panel').scrollIntoView({ behavior:'smooth', block:'nearest' });
+  $('fEmail').focus();
+}
+
+function kirim(badan, sesudah){
+  var s = sesi();
+  if(!s){ keGerbang('Sesi kamu sudah habis.'); return; }
+  badan.sesi = s.t;
+  /* Tanpa header Content-Type dengan sengaja: menambahkan application/json
+     memicu preflight CORS yang tidak dilayani Apps Script. */
+  return fetch(AS, { method:'POST', body: JSON.stringify(badan) })
+    .then(function(r){ return r.json(); })
+    .then(sesudah)
+    .catch(function(e){ pesan('salah', 'Gagal: ' + (e && e.message ? e.message : e)); });
+}
+
+function simpan(){
+  var badan = {
+    type: 'aksesSimpan',
+    emailLama: UBAH || '',
+    email: $('fEmail').value.trim(),
+    nama: $('fNama').value.trim(),
+    jabatan: $('fJabatan').value.trim(),
+    peran: $('fPeranP').value,
+    brand: $('fBrand').value.trim(),
+    hub: $('fHub').value,
+    usn: $('fUsn').value.trim(),
+    aktif: $('fAktifP').checked,
+    sandiBaru: $('fSandi').value,
+  };
+  $('btnSimpan').disabled = true;
+  pesan('tunggu', 'Menyimpan\u2026');
+  kirim(badan, function(j){
+    $('btnSimpan').disabled = false;
+    if(!j || !j.success){
+      pesan('salah', (j && j.error) || 'Gagal menyimpan.');
+      /* Server menolak ganti username tanpa password baru: dia tahu
+         password lamanya akan mati, kita tidak. Arahkan ke kolomnya. */
+      if(j && j.perluSandi) $('fSandi').focus();
+      return;
+    }
+    $('panel').hidden = true;
+    toast(j.pesan || 'Tersimpan.');
+    muatUlang();
+  });
+}
+
+function resetSandi(o){
+  var baru = prompt('Password baru untuk ' + (o.nama || o.email) +
+    '\n\nMinimal ' + DATA.sandiMin + ' huruf. Langsung dikunci di server.' +
+    (o.usn ? '' : '\n\nCATATAN: orang ini belum punya username, jadi password belum bisa dipakai.'));
+  if(baru === null) return;
+  baru = String(baru);
+  if(baru.length < DATA.sandiMin){ toast('Password minimal ' + DATA.sandiMin + ' huruf.'); return; }
+  kirim({ type:'aksesSandi', email:o.email, sandiBaru:baru }, function(j){
+    if(!j || !j.success){ toast((j && j.error) || 'Gagal menyetel password.'); return; }
+    toast(j.pesan || 'Password disetel.');
+    muatUlang();
+  });
+}
+
+function hapus(o){
+  if(!confirm('Hapus baris akses ' + (o.nama || o.email) + '?\n\n' +
+     'Barisnya hilang dari sheet dan tidak bisa dikembalikan. Kalau cuma mau menutup ' +
+     'aksesnya, pakai Ubah lalu hilangkan centang Aktif \u2014 itu bisa dibalik.')) return;
+  kirim({ type:'aksesHapus', email:o.email }, function(j){
+    if(!j || !j.success){ toast((j && j.error) || 'Gagal menghapus.'); return; }
+    toast(j.pesan || 'Baris dihapus.');
+    muatUlang();
+  });
+}
+
+function muatUlang(){
+  var s = sesi(); if(!s) return;
+  fetch(AS + '?action=aksesDaftar&sesi=' + encodeURIComponent(s.t) + '&t=' + Date.now())
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(j && j.success){ DATA.orang = j.orang || []; DATA.aku = j.akuEmail || DATA.aku; gambar(); }
+    })
+    .catch(function(){ /* daftar lama tetap tampil; toast sudah mengabarkan hasilnya */ });
+}
+
+$('cari').addEventListener('input', gambar);
+$('fPeran').addEventListener('change', gambar);
+$('fAktif').addEventListener('change', gambar);
+$('btnBaru').addEventListener('click', function(){ bukaPanel(null); });
+$('btnBatal').addEventListener('click', function(){ $('panel').hidden = true; });
+$('btnSimpan').addEventListener('click', simpan);
+$('btnKeluar').addEventListener('click', function(){
+  try{ localStorage.removeItem('nrnSesi'); }catch(_){}
+  location.href = HUB;
+});
+$('tbody').addEventListener('click', function(e){
+  var t = e.target;
+  if(!t || t.tagName !== 'BUTTON') return;
+  var o = cariOrang(t.dataset.ubah || t.dataset.sandi || t.dataset.hapus);
+  if(!o) return;
+  if(t.dataset.ubah !== undefined)  bukaPanel(o);
+  else if(t.dataset.sandi !== undefined) resetSandi(o);
+  else if(t.dataset.hapus !== undefined) hapus(o);
+});
+
+muat();
+</script>
+</body>
+</html>

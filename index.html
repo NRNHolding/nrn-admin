@@ -216,6 +216,7 @@ dialog#laci::backdrop{background:rgba(10,20,20,.55)}
       <div class="hkanan">
         <div class="who" id="who" hidden><b id="whoNama"></b><span id="whoKet"></span></div>
         <button class="hbtn" id="btnSegar" type="button" title="Muat ulang data tanpa keluar">&#10227; Segarkan</button>
+        <a class="hbtn" id="lnkAkses" href="./akses.html" hidden>Kelola Akses</a>
         <a class="hbtn" id="lnkAkun" href="../nrn-hub/akun.html" hidden>Akun</a>
         <button class="hbtn" id="btnKeluar" type="button" hidden>Keluar</button>
       </div>
@@ -695,6 +696,9 @@ function muat(tok, pertama){
   $('who').hidden = false;
   $('btnKeluar').hidden = false;
   $('lnkAkun').hidden = false;
+    // Muncul hanya sesudah gerbang lolos, sama seperti tautan Akun. Halaman
+    // tujuannya dijaga sendiri di server (Peran BOD); ini soal tampilan saja.
+    $('lnkAkses').hidden = false;
   $('btnKeluar').addEventListener('click', function(){
     try{ localStorage.removeItem('nrnSesi'); }catch(_){}
     location.href = HUB;
